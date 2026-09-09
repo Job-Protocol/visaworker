@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { fetchActiveFirmSlugs } from "@/lib/firms";
+import { listPublishedPosts } from "@/lib/blog/queries";
 
 const BASE_URL = "https://visaworker.ai";
 
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/find-a-lawyer/eb-1a", changefreq: "weekly", priority: "0.8" },
           { path: "/find-a-lawyer/niw", changefreq: "weekly", priority: "0.8" },
           { path: "/for-lawyers", changefreq: "weekly", priority: "0.8" },
+          { path: "/blog", changefreq: "daily", priority: "0.7" },
           { path: "/open-source", changefreq: "weekly", priority: "0.7" },
           { path: "/demo", changefreq: "weekly", priority: "0.6" },
           { path: "/auth", changefreq: "monthly", priority: "0.5" },
@@ -42,6 +44,20 @@ export const Route = createFileRoute("/sitemap.xml")({
           }
         } catch {
           // If the firms table is temporarily unreachable, still return static entries.
+        }
+
+        // Fan out one URL per published blog post.
+        try {
+          const posts = await listPublishedPosts();
+          for (const post of posts) {
+            entries.push({
+              path: `/blog/${post.slug}`,
+              changefreq: "monthly",
+              priority: "0.6",
+            });
+          }
+        } catch {
+          // If blog data is temporarily unreachable, still return static entries.
         }
 
         const urls = entries

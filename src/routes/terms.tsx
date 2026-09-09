@@ -42,8 +42,10 @@ function TermsPage() {
     <LegalLayout title="Terms of Service" updated="July 5, 2026">
       <p>
         These Terms of Service (the <strong>"Terms"</strong>) govern your access to
-        and use of visaworker.ai (the <strong>"Service"</strong>), operated by
-        visaworker.ai (<strong>"we"</strong>, <strong>"us"</strong>, or{" "}
+        and use of visaworker.ai (the <strong>"Service"</strong>). The Service is
+        a product of <strong>Hiringagents, Inc.</strong>, a company with its
+        principal place of business at 1885 Mission Street, San Francisco, CA
+        94103 (<strong>"we"</strong>, <strong>"us"</strong>, or{" "}
         <strong>"our"</strong>). By creating an account, purchasing a case, or
         otherwise using the Service, you agree to these Terms. If you do not
         agree, do not use the Service.
@@ -283,16 +285,18 @@ function TermsPage() {
 
       <h2>13. Governing law</h2>
       <p>
-        These Terms are governed by the laws of the State of Delaware, without
+        These Terms are governed by the laws of the State of California, without
         regard to conflict-of-laws principles. Any dispute will be resolved in
-        the state or federal courts located in Delaware, and you consent to
-        personal jurisdiction there.
+        the state or federal courts located in San Francisco, California, and
+        you consent to personal jurisdiction there.
       </p>
 
       <h2>14. Contact</h2>
       <p>
         Questions about these Terms? Reach us at{" "}
-        <a href="mailto:legal@visaworker.ai">legal@visaworker.ai</a>.
+        <a href="mailto:legal@visaworker.ai">legal@visaworker.ai</a>, or write
+        to Hiringagents, Inc., 1885 Mission Street, San Francisco, CA 94103,
+        USA.
       </p>
 
       <h2>15. Referral Program</h2>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useCompileDriver } from "@/lib/use-compile-driver";
 import { ChatMarkdown } from "./ChatMarkdown";
+import { IngestProgressRow } from "./IngestProgress";
 import { DocRequestWidget, type DocRequestItem } from "./DocRequestWidget";
 import { NextStepsWidget, type NextStepSuggestion } from "./NextStepsWidget";
 import { BudgetExhaustedCard, useProjectBilling } from "./TokenMeter";
@@ -72,6 +73,7 @@ export function ChatPane({
   const [pending, setPending] = useState<PendingAttachment[]>([]);
   const [pendingImages, setPendingImages] = useState<ImageAttachment[]>([]);
   const [attaching, setAttaching] = useState(false);
+  const [attachingName, setAttachingName] = useState<string | null>(null);
   // Streaming: the assistant's in-flight response text, shown live below the
   // persisted messages until the server appends the assistant row to the DB.
   const [liveText, setLiveText] = useState("");
@@ -373,6 +375,12 @@ export function ChatPane({
       } else if (e.message.includes("budget_exhausted")) {
         toast.error("Case token budget exhausted.");
         qc.invalidateQueries({ queryKey: ["project_billing", projectId] });
+      } else if (e.message.includes("context_overflow")) {
+        toast.error(
+          "This conversation got too long for the assistant to read in one go. Your documents and drafts are safe — send a short message describing just the next step and it will continue.",
+          { duration: 10_000 },
+        );
+
       } else {
         toast.error(e.message);
       }
@@ -574,6 +582,7 @@ export function ChatPane({
     if (!token) throw new Error("Not signed in");
     const previews: string[] = [];
     for (const p of pending) {
+      setAttachingName(p.file.name);
       const form = new FormData();
       form.append("file", p.file);
       form.append("project_id", projectId);
@@ -585,11 +594,14 @@ export function ChatPane({
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j?.error || `Failed to ingest ${p.file.name}`);
+      if (Array.isArray(j.warnings)) for (const w of j.warnings) toast.warning(String(w));
       const preview: string = j.preview ?? "";
       previews.push(
         `[Attached upload_id=${j.upload.id} title="${j.upload.title}" mime=${j.upload.mime_type} — first ${preview.length} chars]\n${preview}`,
       );
+
     }
+    setAttachingName(null);
     return previews.join("\n\n---\n\n");
   }
 
@@ -623,6 +635,7 @@ export function ChatPane({
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setAttaching(false);
+      setAttachingName(null);
     }
   }
 
@@ -825,14 +838,15 @@ export function ChatPane({
 
 
           {liveText && (
-            <div className="group space-y-2">
-              <div className="relative rounded-md border border-border/60 bg-parchment/40 px-4 py-3">
+            <div className="group min-w-0 max-w-full space-y-2">
+              <div className="relative min-w-0 max-w-full overflow-hidden rounded-md border border-border/60 bg-parchment/40 px-4 py-3">
                 <ChatMarkdown>{liveText}</ChatMarkdown>
                 <span className="ml-0.5 inline-block h-3 w-[2px] animate-pulse bg-navy align-middle" />
               </div>
             </div>
           )}
 
+          <IngestProgressRow active={attaching} fileName={attachingName} />
           {busyLabel && <TypingIndicator label={busyLabel} />}
           <div ref={bottomRef} />
         </div>
@@ -956,7 +970,7 @@ export function ChatPane({
               : demoQuota.exhausted
                 ? "Demo limit reached"
                 : attaching
-                  ? "Uploading…"
+                  ? "Working…"
                   : driverStatus === "compiling"
                     ? "Compiling…"
                     : driverStatus === "resuming"
@@ -1407,13 +1421,13 @@ function MessageView({
   });
 
   return (
-    <div className="group space-y-2">
+    <div className="group min-w-0 max-w-full space-y-2">
       {groups.map((g) => {
         if (g.kind === "text") {
           return (
             <div
               key={g.key}
-              className="relative rounded-md border border-border/60 bg-parchment/40 px-4 py-3"
+              className="relative min-w-0 max-w-full overflow-hidden rounded-md border border-border/60 bg-parchment/40 px-4 py-3"
             >
               <ChatMarkdown>{g.text}</ChatMarkdown>
               {fullText && (

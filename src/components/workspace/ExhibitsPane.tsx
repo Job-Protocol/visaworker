@@ -42,6 +42,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { IngestProgressPill } from "./IngestProgress";
 import { LettersSection } from "./LettersSection";
 import { ExhibitReviewDialog } from "./ExhibitReviewDialog";
 import { captureUrlAsExhibit } from "@/lib/webcapture.functions";
@@ -49,7 +50,7 @@ import { compactLabels, reorderExhibits } from "@/lib/exhibits.functions";
 import { cn } from "@/lib/utils";
 
 const ACCEPT =
-  "application/pdf,.pdf,.docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown";
+  "application/pdf,.pdf,.docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
 type ExhibitRow = {
   id: string;
@@ -137,6 +138,7 @@ export function ExhibitsPane({ projectId }: { projectId: string }) {
   const [replaceTarget, setReplaceTarget] = useState<ExhibitRow | null>(null);
   const [reviewTarget, setReviewTarget] = useState<ExhibitRow | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadingName, setUploadingName] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [captureUrl, setCaptureUrl] = useState("");
@@ -220,6 +222,26 @@ export function ExhibitsPane({ projectId }: { projectId: string }) {
     },
     refetchInterval: 3000,
   });
+
+  // Provenance: how each exhibit's text was obtained (parsed vs. transcribed).
+  const { data: sourceById } = useQuery({
+    queryKey: ["exhibit-sources", projectId, (exhibits ?? []).length],
+    enabled: !!exhibits?.length,
+    queryFn: async () => {
+      const ids = (exhibits ?? []).map((e) => e.id);
+      const { data, error } = await supabase
+        .from("exhibit_cache")
+        .select("exhibit_id, extraction_source")
+        .in("exhibit_id", ids);
+      if (error) throw error;
+      const m: Record<string, string | null> = {};
+      for (const r of data ?? []) m[r.exhibit_id] = r.extraction_source ?? null;
+      return m;
+    },
+    refetchInterval: 5000,
+  });
+
+
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
@@ -374,10 +396,12 @@ export function ExhibitsPane({ projectId }: { projectId: string }) {
     });
     try {
       for (const f of Array.from(files)) {
+        setUploadingName(f.name);
         await upload.mutateAsync(f);
       }
     } finally {
       setUploading(false);
+      setUploadingName(null);
     }
   }
 
@@ -786,6 +810,30 @@ export function ExhibitsPane({ projectId }: { projectId: string }) {
                         {meta.label}
                       </Badge>
                       {e.page_count ? <span>{e.page_count} pp</span> : null}
+                      {(() => {
+                        const src = sourceById?.[e.id];
+                        if (src === "native")
+                          return (
+                            <Badge
+                              variant="outline"
+                              title="No selectable text in this file — the text was transcribed by AI. Double-check quotes and numbers."
+                              className="rounded-sm border-amber-500/20 bg-amber-500/10 px-1.5 py-0 text-[10px] font-normal text-amber-700 dark:text-amber-400"
+                            >
+                              Transcribed
+                            </Badge>
+                          );
+                        if (src === "none")
+                          return (
+                            <Badge
+                              variant="outline"
+                              title="No text could be extracted from this file."
+                              className="rounded-sm border-destructive/20 bg-destructive/10 px-1.5 py-0 text-[10px] font-normal text-destructive"
+                            >
+                              No text
+                            </Badge>
+                          );
+                        return null;
+                      })()}
                       {size ? <span>{size}</span> : null}
                       {date ? <span>{date}</span> : null}
                       {(() => {
@@ -982,12 +1030,7 @@ export function ExhibitsPane({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      {uploading && !dragOver && (
-        <div className="pointer-events-none fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full border border-border bg-background/95 px-4 py-2 text-xs text-foreground shadow-lg">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-          Uploading & extracting…
-        </div>
-      )}
+      <IngestProgressPill active={uploading && !dragOver} fileName={uploadingName} />
 
       <Dialog open={captureOpen} onOpenChange={setCaptureOpen}>
         <DialogContent>

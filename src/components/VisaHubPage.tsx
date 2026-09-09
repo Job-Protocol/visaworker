@@ -92,9 +92,18 @@ export function visaHubHead(params: { path: string; title: string; description: 
       { property: "og:description", content: params.description },
       { property: "og:type", content: "website" },
       { property: "og:url", content: url },
+      { property: "og:image", content: "https://visaworker.ai/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      {
+        property: "og:image:alt",
+        content: "visaworker.ai — the AI drafting agent for your immigration petition.",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://visaworker.ai/og-image.png" },
       { name: "twitter:title", content: params.title },
       { name: "twitter:description", content: params.description },
+
     ],
     links: [{ rel: "canonical", href: url }],
     scripts: [

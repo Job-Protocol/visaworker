@@ -51,11 +51,17 @@ VITE_SUPABASE_PROJECT_ID=<ref>
 SUPABASE_URL=https://<ref>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<service role key>
 BYOK_ENCRYPTION_KEY=<32-byte hex, e.g. `openssl rand -hex 32`>
+
+# Optional — AI cover art for blog articles (hosted blog studio only)
+OPENAI_API_KEY=<openai key>
 ```
 
 **`BYOK_ENCRYPTION_KEY` protects every user's Anthropic key at rest.**
 Generate a fresh value for your deployment, back it up, and never rotate
 it without re-encrypting every row in the `projects` table.
+
+`OPENAI_API_KEY` is only used to generate blog cover images. Without it,
+covers must be uploaded manually; everything else keeps working.
 
 ## 4. Run
 

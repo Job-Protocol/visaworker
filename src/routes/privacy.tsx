@@ -41,8 +41,9 @@ function PrivacyPage() {
   return (
     <LegalLayout title="Privacy Policy" updated="July 1, 2026">
       <p>
-        This Privacy Policy explains how visaworker.ai (<strong>"we"</strong>,{" "}
-        <strong>"us"</strong>) collects, uses, and protects information when you
+        This Privacy Policy explains how Hiringagents, Inc., the company behind
+        visaworker.ai (<strong>"we"</strong>,{" "}
+        <strong>"us"</strong>), collects, uses, and protects information when you
         use our software (the <strong>"Service"</strong>). We built the Service
         for people preparing immigration petitions, which means we handle
         sensitive personal information — we take that responsibility seriously.
@@ -199,7 +200,9 @@ function PrivacyPage() {
       <h2>10. Contact</h2>
       <p>
         Privacy questions or requests?{" "}
-        <a href="mailto:privacy@visaworker.ai">privacy@visaworker.ai</a>.
+        <a href="mailto:privacy@visaworker.ai">privacy@visaworker.ai</a>. Our
+        postal address is Hiringagents, Inc., 1885 Mission Street, San
+        Francisco, CA 94103, USA.
       </p>
     </LegalLayout>
   );

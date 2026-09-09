@@ -58,6 +58,14 @@ export const Route = createFileRoute("/find-a-lawyer")({
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
         { property: "og:image", content: "https://visaworker.ai/og-image.png" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        {
+          property: "og:image:alt",
+          content: "visaworker.ai — the AI drafting agent for your immigration petition.",
+        },
+        { name: "twitter:image", content: "https://visaworker.ai/og-image.png" },
+
       ],
       links: [{ rel: "canonical", href: "https://visaworker.ai/find-a-lawyer" }],
       scripts: [

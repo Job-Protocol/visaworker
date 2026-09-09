@@ -1,30 +1,39 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, lazy, Suspense } from "react";
+import { createFileRoute, Link, ClientOnly } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { RefBanner } from "@/ee";
 import { LandingTestimonialsSection } from "@/components/TestimonialsSection";
+import { BlogLandingSection } from "@/components/blog/BlogLandingSection";
 import { GitHubStarButton, GitHubStarInline } from "@/components/GitHubStarButton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { YouTubeHoverPlayer } from "@/components/youtube-hover-player";
+
 import { track } from "@/ee";
 import statueOfLibertyAsset from "@/assets/statue-of-liberty.jpg.asset.json";
+import stepCallImg from "@/assets/steps/step-call.png";
+import stepLinksImg from "@/assets/steps/step-links.png";
+import stepDraftingImg from "@/assets/steps/step-drafting.png";
+import stepFileImg from "@/assets/steps/step-file.png";
 const statueOfLiberty = statueOfLibertyAsset.url;
 import {
   ArrowUpRight,
+  Building2,
   Check,
+  ChevronDown,
   ChevronRight,
-  Compass,
   DollarSign,
-  FileCheck2,
   Handshake,
   Link2,
   Minus,
-  Sparkles,
   Star,
+  TrendingUp,
   Users,
   X,
+  Zap,
 } from "lucide-react";
+
+const StrategyCallScheduler = lazy(() => import("@/components/matcher/StrategyCallScheduler"));
 
 /**
  * Premium landing interactions:
@@ -135,7 +144,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "An open-source AI agent that drafts your O-1A, EB-1A, or NIW petition — evidence, exhibits, every criterion. Self-file the packet, or hand it to a partner attorney to review and file at a discounted rate. Free to start or self-host; $249 to unlock hosted drafting.",
+          "Start with a free strategy call to understand your options. Then our open-source AI agent drafts your O-1A, EB-1A, or NIW petition — ready to self-file or review with a partner attorney.",
       },
       {
         name: "keywords",
@@ -146,7 +155,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Draft your O-1A, EB-1A, or NIW petition with an open-source AI agent. Self-file, or hand the draft to a partner attorney at a discounted rate. Free to start or self-host; $249 to unlock hosted drafting.",
+          "Start with a free strategy call to understand your options. Then our open-source AI agent drafts your O-1A, EB-1A, or NIW petition — ready to self-file or review with a partner attorney.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://visaworker.ai/" },
@@ -157,7 +166,7 @@ export const Route = createFileRoute("/")({
       {
         name: "twitter:description",
         content:
-          "Draft your O-1A, EB-1A, or NIW petition with an open-source AI agent. Self-file, or hand the draft to a partner attorney at a discounted rate. Free to start or self-host; $249 to unlock hosted drafting.",
+          "Start with a free strategy call to understand your options. Then our open-source AI agent drafts your O-1A, EB-1A, or NIW petition — ready to self-file or review with a partner attorney.",
       },
       { property: "og:image", content: "https://visaworker.ai/og-home.png" },
       { property: "og:image:width", content: "1200" },
@@ -166,7 +175,11 @@ export const Route = createFileRoute("/")({
       { name: "twitter:image", content: "https://visaworker.ai/og-home.png" },
       { name: "twitter:image:alt", content: "visaworker.ai — the AI drafting agent for your immigration petition." },
     ],
-    links: [{ rel: "canonical", href: "https://visaworker.ai/" }],
+    links: [
+      { rel: "canonical", href: "https://visaworker.ai/" },
+      { rel: "preload", as: "image", href: statueOfLiberty, fetchPriority: "high" },
+    ],
+
     scripts: [
       {
         type: "application/ld+json",
@@ -175,8 +188,17 @@ export const Route = createFileRoute("/")({
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "visaworker.ai",
+            legalName: "Hiringagents, Inc.",
             url: "https://visaworker.ai/",
             logo: "https://visaworker.ai/favicon.svg",
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: "1885 Mission Street",
+              addressLocality: "San Francisco",
+              addressRegion: "CA",
+              postalCode: "94103",
+              addressCountry: "US",
+            },
             sameAs: [] as string[],
           },
           {
@@ -204,7 +226,23 @@ export const Route = createFileRoute("/")({
                 name: "Do I still need a lawyer?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "visaworker.ai is not a law firm and does not provide legal advice or representation. The workspace is a drafting tool that helps structure, source, and format your petition. Whether you work with an attorney or file on your own is your decision.",
+                  text: "visaworker.ai is not a law firm and does not provide legal advice or representation. The platform is a drafting tool: it structures your evidence, writes criterion-by-criterion arguments, and compiles a filing-ready packet. Many users take that packet to an independent immigration attorney for final review and filing. Others choose to self-file. Either way, the decision about whether your background is ready for USCIS, and whether to proceed with or without counsel, is yours.",
+                },
+              },
+              {
+                "@type": "Question",
+                name: "Am I qualified for an exceptional ability visa?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "The fastest way to find out is to book a free strategy call. We will talk through your field, career stage, evidence of recognition, and timeline, then rank every viable route — O-1A, EB-1A, EB-2 NIW, and others — with the trade-offs for each. If a route fits, we can start your case prefilled with what you told us. You can also create a free account and run the built-in assessment; the agent will ask the same questions a lawyer asks first and give you an honest read on which petitions are worth pursuing.",
+                },
+              },
+              {
+                "@type": "Question",
+                name: "What happens on the strategy call?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "It is a real voice conversation, not a form. We start with who you are, what you are building or researching, where you are based, and what you want to achieve. Then we walk through the structured questions that determine which visa categories fit: your awards, publications, press, leadership roles, commercial impact, and future plans in the United States. At the end you get a ranked shortlist with trade-offs — for example, O-1A may be faster but requires sustained recognition, while EB-2 NIW is self-sponsored but needs a clearer national-interest story. We currently draft O-1A, EB-1A, and EB-2 NIW petitions; if L-1, E-2, or H-1B make more sense, we will point you to a partner attorney. The call is guidance, not legal advice.",
                 },
               },
               {
@@ -212,7 +250,7 @@ export const Route = createFileRoute("/")({
                 name: "How fast is a first draft?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "Most users have a serious first draft the same afternoon they open a case.",
+                  text: "Most users have a serious first draft the same afternoon they open a case. The agent works in real time: you paste links to papers, patents, press, or profiles, and it captures them as numbered exhibits, then drafts each criterion in your voice with citations already wired in. The first version is rarely final — you will iterate with the agent, add exhibits, and refine the legal argument — but the starting point is usually far enough along that you can see whether the petition is viable within hours, not weeks.",
                 },
               },
               {
@@ -220,7 +258,7 @@ export const Route = createFileRoute("/")({
                 name: "Do you offer refunds or guarantee approval?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "No. We do not offer refunds and we are not responsible for determining whether your case meets USCIS standards. We are a drafting tool, not a law firm.",
+                  text: "You can start for free, which gives you time to assess whether your application is viable before you pay the $249 unlock. We do not offer refunds once a case is opened, because the drafting work is performed immediately and the compiled packet is delivered. We also do not guarantee approval: USCIS decisions depend on facts outside our control, and we do not evaluate whether your background is ready for adjudication — that is between you and your attorney. We are a drafting tool, not a law firm, and not a substitute for legal counsel.",
                 },
               },
               {
@@ -228,7 +266,7 @@ export const Route = createFileRoute("/")({
                 name: "Where does my data go?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "Your workspace is isolated to your account and never used to train anything. Encrypted transport, per-case access.",
+                  text: "Your workspace is isolated to your account and never used to train any model. All traffic is encrypted in transit, and access is scoped per case. You can export your draft and exhibits at any time, and if you delete your account we remove your data according to our retention policy. We use enterprise-grade infrastructure and do not sell or share your information with third parties except as needed to provide the service, such as sending your draft to a partner attorney if you explicitly choose that option.",
                 },
               },
               {
@@ -236,7 +274,7 @@ export const Route = createFileRoute("/")({
                 name: "How does the partner lawyer network work?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "We partner with independent immigration law firms who can review and file your draft at a pre-negotiated partner rate. You are never required to use a partner — you can self-file the compiled packet. Partners are independent third parties, not employees of visaworker.ai, and any attorney-client relationship is between you and the firm you choose.",
+                  text: "We partner with independent immigration law firms who can review and file your draft at a pre-negotiated partner rate. You are never required to use a partner — you can self-file the compiled PDF, and many customers do. If you want attorney review, we introduce you to a firm that matches your route and location; any attorney-client relationship is between you and that firm. visaworker.ai does not supervise or control their work, and we do not take a referral fee that is hidden in your bill.",
                 },
               },
               {
@@ -244,7 +282,7 @@ export const Route = createFileRoute("/")({
                 name: "Can I self-host or use my own API key?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "Yes. The core product is open-source and you can run it on your own infrastructure for free. If you prefer the hosted version, you can also bring your own OpenAI or Anthropic API key and pay nothing for usage. The $249 unlock only applies if you want hosted drafting without supplying your own key.",
+                  text: "Yes. The core product is open-source and you can run it on your own infrastructure for free, including with your own Anthropic or OpenAI API key. If you prefer the hosted version, you can also bring your own key and pay nothing for model usage. The $249 one-time unlock only applies if you want hosted drafting without supplying your own API key. Companies and law firms can also choose a managed workspace with seats, billing controls, and support.",
                 },
               },
             ],
@@ -297,7 +335,7 @@ function Landing() {
               className="fade-in-up mt-6 max-w-xl text-base leading-relaxed text-ink/70 sm:mt-8 sm:text-lg md:mt-[clamp(1rem,2.5vh,2rem)] md:text-[clamp(1rem,1.15vw,1.15rem)]"
               style={{ animationDelay: "160ms" }}
             >
-              An open-source AI agent that structures evidence, captures exhibits, and writes every criterion of a filing-ready petition. Self-file the packet, or hand the draft to a partner attorney to review and file faster and at a discounted rate. Free to start or self-host; $249 to unlock hosted drafting.
+              Start with a free strategy call to understand your options. Then our open-source AI agent drafts your O-1A, EB-1A, or NIW petition — evidence, exhibits, and every criterion included. Self-file, or hand it to a partner attorney for review.
             </p>
 
             <div
@@ -320,7 +358,12 @@ function Landing() {
                 variant="ghost"
                 className="h-14 w-full rounded-none border-2 border-ink/20 bg-transparent px-6 text-[11px] font-bold uppercase tracking-[0.18em] text-ink hover:border-ink hover:bg-ink hover:text-paper sm:w-auto sm:text-[12px] sm:tracking-[0.2em]"
               >
-                <Link to="/demo">Try the live demo →</Link>
+                <Link
+                  to="/strategy-call"
+                  onClick={() => track("landing_strategy_call_cta_clicked", { location: "hero" })}
+                >
+                  Book a free strategy call
+                </Link>
               </Button>
             </div>
 
@@ -328,7 +371,7 @@ function Landing() {
               className="fade-in-up mt-8 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-ink/50 md:mt-[clamp(1rem,2.5vh,2rem)]"
               style={{ animationDelay: "300ms" }}
             >
-              Free to start — open source · $249 hosted — Not a law firm
+              Free strategy call & start — Open source — $249 hosted · Not a law firm
             </p>
 
 
@@ -356,6 +399,67 @@ function Landing() {
         </div>
       </section>
 
+      {/* §00 — Book a strategy call */}
+      <section className="relative z-10 bg-parchment py-16 md:py-24">
+        <div className="mx-auto max-w-[1200px] px-6 md:px-10">
+          <div className="mb-8 grid gap-6 md:grid-cols-[1fr_1.3fr] md:items-end">
+            <div>
+              <SectionTag color="crimson">Free strategy call</SectionTag>
+              <h2 className="mt-4 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+                Book your call{" "}
+                <span className="italic text-crimson">right here.</span>
+              </h2>
+            </div>
+            <p className="text-[15px] leading-relaxed text-ink/70 md:text-lg">
+              Pick a time, enter your email, and we'll send you a calendar invite with your private
+              call link. Or hop on now if the line is open.
+            </p>
+          </div>
+          <LandingScheduler />
+
+        </div>
+      </section>
+
+      {/* §00½ — Why work with visaworker */}
+      <section className="relative z-10 bg-paper py-16 md:py-24">
+        <div className="mx-auto max-w-[1400px] px-6 md:px-10">
+          <div className="mb-12 text-center md:mb-16" data-reveal="scale">
+            <div className="flex justify-center">
+              <SectionTag color="navy">Why visaworker</SectionTag>
+            </div>
+            <h2 className="mx-auto mt-5 max-w-2xl font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+              Cheaper, faster, and a stronger case.{" "}
+              <br className="hidden sm:block" />
+              <span className="italic text-crimson">All three.</span>
+            </h2>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            <WhyCard
+              icon={<DollarSign className="h-6 w-6" />}
+              title="Cheaper"
+              body="One flat $249 unlock versus $8K–$15K in traditional attorney fees. Start free, pay only when you're ready to compile."
+              stat="$249"
+              statLabel="flat unlock"
+            />
+            <WhyCard
+              icon={<TrendingUp className="h-6 w-6" />}
+              title="Higher chances of success"
+              body="You know your exceptional story best. We shape it into a complete petition — every criterion structured, exhibited, and cited so nothing gets missed."
+              stat="Every"
+              statLabel="criterion drafted"
+            />
+            <WhyCard
+              icon={<Zap className="h-6 w-6" />}
+              title="Faster"
+              body="First draft the same day. Revisions in minutes. File weeks sooner than starting from a blank page."
+              stat="Same day"
+              statLabel="first draft"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Red-white-blue stripe divider */}
       <div className="relative z-20 flex h-2 w-full">
         <div className="flex-1 bg-navy" />
@@ -378,33 +482,32 @@ function Landing() {
                 <span className="italic text-crimson">filing-ready dossier.</span>
               </h2>
             </div>
-            <p data-reveal="right" className="text-[15px] leading-relaxed text-ink/70 md:text-lg">
-              First serious draft the same afternoon. Not next week. Not after a call.
-            </p>
           </div>
 
           <ol data-reveal-stagger className="grid gap-px bg-ink/10 sm:grid-cols-2 lg:grid-cols-4">
             <Step
               n="01"
-              icon={Compass}
-              title="Open a case."
-              body="Pick your visa. We seed the sections USCIS expects."
+              img={stepCallImg}
+              title="Talk it through — free."
+              body="A short strategy call ranks every route for your situation, with the trade-offs."
+              to="/strategy-call"
+              cta="Book a call"
             />
             <Step
               n="02"
-              icon={Link2}
+              img={stepLinksImg}
               title="Drop the links."
               body="Papers, patents, press, profiles — captured as numbered exhibits."
             />
             <Step
               n="03"
-              icon={Sparkles}
+              img={stepDraftingImg}
               title="The agent drafts."
               body="Every criterion, in your voice, cited to real exhibits."
             />
             <Step
               n="04"
-              icon={FileCheck2}
+              img={stepFileImg}
               title="File — or hand off."
               body="Self-file the compiled PDF, or send the draft to a partner attorney to review and file."
             />
@@ -419,69 +522,6 @@ function Landing() {
         </div>
       </section>
 
-      {/* §01½ — Find a lawyer */}
-      <section className="relative z-10 border-y border-ink/10 bg-paper py-16 md:py-24">
-        <div className="mx-auto max-w-[1400px] px-6 md:px-10">
-          <div className="grid items-center gap-10 md:grid-cols-[1fr_1.25fr] md:gap-16">
-            <div data-reveal="left">
-              <SectionTag color="crimson">Find a lawyer</SectionTag>
-              <h2 className="mt-5 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
-                Find an attorney{" "}
-                <span className="italic text-crimson">to review and file.</span>
-              </h2>
-              <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
-                Self-file the compiled PDF yourself, or consult a partner immigration
-                firm in one click. Because the drafting is already done, they review
-                and file at a discounted partner rate — no opaque five-figure bundle.
-              </p>
-              <div className="mt-8">
-                <Button
-                  asChild
-                  size="lg"
-                  className="group h-14 rounded-none bg-crimson px-6 text-[11px] font-bold uppercase tracking-[0.18em] text-paper shadow-[6px_6px_0_0_var(--navy)] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-crimson-deep hover:shadow-[8px_8px_0_0_var(--navy)] sm:px-8 sm:text-[12px] sm:tracking-[0.2em]"
-                >
-                  <Link to="/find-a-lawyer" onClick={() => track("landing_find_lawyer_cta_clicked")}>
-                    Compare firms
-                    <ArrowUpRight className="ml-1.5 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-
-            <div data-reveal="right" className="relative">
-              <div className="relative overflow-hidden border border-ink/10 bg-parchment p-8 md:p-10">
-                <div aria-hidden className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-crimson/10 blur-2xl" />
-                <div className="relative">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-none bg-navy text-paper">
-                      <Handshake className="h-5 w-5" />
-                    </div>
-                    <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-navy">Partner rate</span>
-                  </div>
-                  <p className="mt-6 font-serif text-2xl leading-snug text-ink md:text-3xl">
-                    “We already built the draft. Just review it and file.”
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
-                      <Check className="h-3.5 w-3.5 text-crimson" />
-                      Transparent fees
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
-                      <Check className="h-3.5 w-3.5 text-crimson" />
-                      Discounted review & file
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
-                      <Check className="h-3.5 w-3.5 text-crimson" />
-                      No sales call required
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* §02 — What you get */}
       <section id="what" className="relative z-10 bg-paper py-24 md:py-32">
         <div className="mx-auto max-w-[1400px] px-6 md:px-10">
@@ -490,7 +530,9 @@ function Landing() {
               <SectionTag color="navy">What you get</SectionTag>
             </div>
             <h2 className="mt-5 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-6xl">
-              Everything a filing needs. <span className="italic text-crimson">Nothing that gets in the way.</span>
+              Everything a filing needs.{" "}
+              <br className="hidden sm:block" />
+              <span className="italic text-crimson">Nothing that gets in the way.</span>
             </h2>
           </div>
 
@@ -525,6 +567,7 @@ function Landing() {
       </section>
 
 
+
       {/* §03 — Priced against the alternative */}
       <section id="pricing" className="relative z-10 border-y border-ink/10 bg-parchment py-24 md:py-32">
         <div className="mx-auto max-w-[1400px] px-6 md:px-10">
@@ -536,7 +579,7 @@ function Landing() {
               </h2>
             </div>
             <p className="text-[15px] leading-relaxed text-ink/70 md:text-lg">
-              Open a case, draft real sections, capture real exhibits — before you decide. Pay only when you're ready to unlock the full drafting budget and download the compiled packet to self-file or send to an attorney.
+              Build your case before paying. Unlock hosted drafting and export for $249.
             </p>
           </div>
 
@@ -593,14 +636,12 @@ function Landing() {
             <PriceCard
               headline="Free — bring your own key"
               price="$0"
-              subtitle="Connect your own Anthropic API key and get the full workspace, forever. Pay Anthropic directly at cost — nothing to us. Or preview with 10 messages, no key required."
+              subtitle="Connect your own Anthropic key and preview the full workspace."
               features={[
                 "Full drafts for every criterion",
                 "Unlimited assistant messages",
                 "Filing-ready PDF export",
                 "Web-based exhibit capture",
-                "You pay Anthropic at cost (~$3–8 / case)",
-                "Or 10-message preview — no key needed",
               ]}
               cta="Start free"
               badge="Free forever"
@@ -608,33 +649,121 @@ function Landing() {
             <PriceCard
               headline="Unlock one case"
               price="$249"
-              subtitle="We handle the AI. One flat price covers drafting, revisions, and export for a single O-1A, EB-1A, or NIW petition — then self-file the packet or hand it to a partner attorney to review and file."
+              subtitle="We provide the AI. One flat price covers drafting, revisions, and export for a single petition."
               features={[
                 "We provide & pay for the AI",
                 "Full drafts for every criterion",
                 "Unlimited assistant messages",
                 "Filing-ready PDF export",
-                "Self-file — or share with a partner attorney",
                 "Download source files & exhibits",
-                "+$100 for extra drafting work if you need it",
               ]}
               cta="Unlock — $249"
               accent
             />
             <PriceCard
               headline="Partner attorney review"
-              price="Save thousands"
-              subtitle="Hand your draft to an independent immigration attorney and save thousands compared to a traditional full-representation bundle. You pay the firm directly — no finder's fees."
+              pricePrefix="Save"
+              price="thousands"
+              subtitle="Hand your draft to an independent attorney and save thousands versus full representation."
               features={[
                 "Save thousands vs. full representation",
                 "Independent attorney review",
                 "File-ready packet handoff",
-                "Optional — self-file instead",
                 "No finder's fees passed to you",
               ]}
               cta="Find a partner attorney"
               to="/find-a-lawyer"
             />
+          </div>
+
+          {/* Company pricing reference */}
+          <div data-reveal className="mt-10 border-2 border-navy/15 bg-paper p-6 md:p-8">
+            <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-navy">
+                  <Building2 className="h-3.5 w-3.5" />
+                  For teams
+                </div>
+                <h3 className="mt-2 font-serif text-2xl leading-tight text-ink">
+                  Need cases for a <span className="italic text-crimson">company or team?</span>
+                </h3>
+                <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink/70">
+                  Buy a block of cases with volume pricing. One join code, full visibility, and every petition stays in the employee's hands.
+                </p>
+              </div>
+              <Button
+                asChild
+                size="lg"
+                className="group h-12 shrink-0 rounded-none border-2 border-ink bg-transparent px-6 text-[11px] font-bold uppercase tracking-[0.18em] text-ink hover:bg-ink hover:text-paper sm:text-[12px]"
+              >
+                <Link to="/for-companies" onClick={() => track("for_companies_landing_cta_clicked", { location: "pricing_banner" })}>
+                  Request a quote
+                  <ArrowUpRight className="ml-1.5 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* §03½ — For companies */}
+      <section className="relative z-10 border-b border-ink/10 bg-paper py-20 md:py-24">
+        <div className="mx-auto max-w-[1400px] px-6 md:px-10">
+          <div className="grid items-center gap-10 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-16">
+            <div data-reveal="left">
+              <SectionTag color="navy">For companies</SectionTag>
+              <h2 className="mt-5 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+                Sponsor your team's petitions,{" "}
+                <br className="hidden sm:block" />
+                <span className="italic text-crimson">without the overhead.</span>
+              </h2>
+              <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
+                Buy a block of cases for your relocating or retaining employees. One join code, full HR visibility, and every petition stays in the employee's hands.
+              </p>
+              <div className="mt-8">
+                <Button
+                  asChild
+                  size="lg"
+                  className="group h-14 rounded-none bg-crimson px-6 text-[11px] font-bold uppercase tracking-[0.18em] text-paper shadow-[6px_6px_0_0_var(--navy)] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-crimson-deep hover:shadow-[8px_8px_0_0_var(--navy)] sm:px-8 sm:text-[12px] sm:tracking-[0.2em]"
+                >
+                  <Link to="/for-companies" onClick={() => track("for_companies_landing_cta_clicked", { location: "company_section" })}>
+                    See the company plan
+                    <ArrowUpRight className="ml-1.5 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            <div data-reveal="right" className="relative">
+              <div className="relative overflow-hidden border border-ink/10 bg-parchment p-8 md:p-10">
+                <div aria-hidden className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-crimson/10 blur-2xl" />
+                <div className="relative">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-none bg-navy text-paper">
+                      <Building2 className="h-5 w-5" />
+                    </div>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-navy">Company block</span>
+                  </div>
+                  <p className="mt-6 font-serif text-2xl leading-snug text-ink md:text-3xl">
+                    “One simple bill. Full visibility. The case still belongs to them.”
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
+                      <Check className="h-3.5 w-3.5 text-crimson" />
+                      Block pricing
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
+                      <Check className="h-3.5 w-3.5 text-crimson" />
+                      One join code
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
+                      <Check className="h-3.5 w-3.5 text-crimson" />
+                      Employee owns the case
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -642,53 +771,160 @@ function Landing() {
       {/* §04 — Testimonials / horror stories */}
       <LandingTestimonialsSection />
 
+      {/* From the blog */}
+      <BlogLandingSection />
 
+      {/* §06 — Open source */}
+      <section className="relative z-10 overflow-hidden bg-paper py-20 md:py-24">
+        <div className="mx-auto max-w-[1100px] px-6 md:px-10">
+          <div className="mb-10 text-center md:mb-12" data-reveal="scale">
+            <div className="flex justify-center">
+              <SectionTag color="navy">Open source</SectionTag>
+            </div>
+            <h2 className="mx-auto mt-5 max-w-2xl font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+              Built in the <span className="italic text-crimson">open.</span>
+            </h2>
+          </div>
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-[15px] leading-relaxed text-ink/70 md:text-lg">
+              Every prompt, petition template, and exhibit tool that drafts your case is published under a source-available license. Self-host with your own Anthropic key, or trust the hosted version.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
+              >
+                <Link to="/open-source">
+                  About open source
+                  <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
+                </Link>
+              </Button>
+              <GitHubStarButton className="h-[46px] rounded-none border-2 border-ink/20" />
+            </div>
+          </div>
+        </div>
+      </section>
 
+      {/* §01½ — Find a lawyer */}
+      <section className="relative z-10 border-y border-ink/10 bg-paper py-16 md:py-24">
+        <div className="mx-auto max-w-[1400px] px-6 md:px-10">
+          <div className="grid items-center gap-10 md:grid-cols-[1fr_1.25fr] md:gap-16">
+            <div data-reveal="left">
+              <SectionTag color="crimson">Find a lawyer</SectionTag>
+              <h2 className="mt-5 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+                Find an attorney{" "}
+                <span className="italic text-crimson">to review and file.</span>
+              </h2>
+              <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
+                Prefer attorney support? Hand your completed draft to a partner firm for review and filing at a transparent rate.
+              </p>
+              <div className="mt-8">
+                <Button
+                  asChild
+                  size="lg"
+                  className="group h-14 rounded-none bg-crimson px-6 text-[11px] font-bold uppercase tracking-[0.18em] text-paper shadow-[6px_6px_0_0_var(--navy)] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-crimson-deep hover:shadow-[8px_8px_0_0_var(--navy)] sm:px-8 sm:text-[12px] sm:tracking-[0.2em]"
+                >
+                  <Link to="/find-a-lawyer" onClick={() => track("landing_find_lawyer_cta_clicked")}>
+                    Compare firms
+                    <ArrowUpRight className="ml-1.5 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            <div data-reveal="right" className="relative">
+              <div className="relative overflow-hidden border border-ink/10 bg-parchment p-8 md:p-10">
+                <div aria-hidden className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-crimson/10 blur-2xl" />
+                <div className="relative">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-none bg-navy text-paper">
+                      <Handshake className="h-5 w-5" />
+                    </div>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-navy">Partner rate</span>
+                  </div>
+                  <p className="mt-6 font-serif text-2xl leading-snug text-ink md:text-3xl">
+                    “We already built the draft. Just review it and file.”
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
+                      <Check className="h-3.5 w-3.5 text-crimson" />
+                      Transparent fees
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
+                      <Check className="h-3.5 w-3.5 text-crimson" />
+                      Discounted review & file
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/80">
+                      <Check className="h-3.5 w-3.5 text-crimson" />
+                      No sales call required
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Platform preview — live embed, loads on click */}
       <PlatformPreviewSection />
 
       {/* §05 — FAQ */}
 
-      <section id="faq" className="relative z-10 bg-paper py-24 md:py-28">
-        <div className="mx-auto max-w-[1100px] px-6 md:px-10">
-          <div className="mb-12 grid gap-10 md:grid-cols-[1fr_1.6fr] md:items-end">
-            <div>
-              <SectionTag color="navy">Questions</SectionTag>
-
-              <h2 className="mt-5 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
-                The six <span className="italic text-crimson">everyone asks.</span>
-              </h2>
-            </div>
+      <section id="faq" className="relative z-10 border-t border-ink/10 bg-paper py-24 md:py-28">
+        <div className="mx-auto max-w-[900px] px-6 md:px-10">
+          <div className="max-w-2xl">
+            <SectionTag color="navy">Questions</SectionTag>
+            <h2 className="mt-4 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+              Questions, <span className="italic text-crimson">answered.</span>
+            </h2>
           </div>
-
-
-          <dl className="border-t border-ink/15">
-            <FaqItem
-              q="Do I still need a lawyer?"
-              a="visaworker.ai is not a law firm and does not provide legal advice or representation. The workspace is a drafting tool that helps structure, source, and format your petition. Whether you work with an attorney or file on your own is your decision."
-            />
-            <FaqItem
-              q="How fast is a first draft?"
-              a="Most users have a serious first draft the same afternoon they open a case. Not a template with blanks — a real draft with your evidence, cited, ready to edit."
-            />
-            <FaqItem
-              q="Do you offer refunds or guarantee approval?"
-              a="No refunds once a case is opened. We also don't evaluate whether your background is ready for USCIS — that's between you and your attorney. We are a drafting tool, not a law firm, and we don't guarantee outcomes."
-            />
-            <FaqItem
-              q="Where does my data go?"
-              a="Your workspace is isolated to your account and never used to train anything. Encrypted transport, per-case access, and export whenever you want."
-            />
-            <FaqItem
-              q="How does the partner lawyer network work?"
-              a="We partner with independent immigration law firms who can review and file your draft at a pre-negotiated partner rate. You are never required to use a partner — you can self-file the compiled packet. Partners are independent third parties, not employees of visaworker.ai, and any attorney-client relationship is between you and the firm you choose."
-            />
-            <FaqItem
-              q="Can I self-host or use my own API key?"
-              a="Yes. The core product is open-source and you can run it on your own infrastructure for free. If you prefer the hosted version, you can also bring your own OpenAI or Anthropic API key and pay nothing for usage. The $249 unlock only applies if you want hosted drafting without supplying your own key."
-            />
-          </dl>
+          <div className="mt-10 divide-y divide-ink/10 border-t border-b border-ink/10">
+            {[
+              {
+                q: "Do I still need a lawyer?",
+                a: "visaworker.ai is not a law firm and does not provide legal advice or representation. The platform is a drafting tool: it structures your evidence, writes criterion-by-criterion arguments, and compiles a filing-ready packet. Many users take that packet to an independent immigration attorney for final review and filing. Others choose to self-file. Either way, the decision about whether your background is ready for USCIS, and whether to proceed with or without counsel, is yours.",
+              },
+              {
+                q: "Am I qualified for an exceptional ability visa?",
+                a: "The fastest way to find out is to book a free strategy call. We will talk through your field, career stage, evidence of recognition, and timeline, then rank every viable route — O-1A, EB-1A, EB-2 NIW, and others — with the trade-offs for each. If a route fits, we can start your case prefilled with what you told us. You can also create a free account and run the built-in assessment; the agent will ask the same questions a lawyer asks first and give you an honest read on which petitions are worth pursuing.",
+              },
+              {
+                q: "What happens on the strategy call?",
+                a: "It is a real voice conversation, not a form. We start with who you are, what you are building or researching, where you are based, and what you want to achieve. Then we walk through the structured questions that determine which visa categories fit: your awards, publications, press, leadership roles, commercial impact, and future plans in the United States. At the end you get a ranked shortlist with trade-offs — for example, O-1A may be faster but requires sustained recognition, while EB-2 NIW is self-sponsored but needs a clearer national-interest story. We currently draft O-1A, EB-1A, and EB-2 NIW petitions; if L-1, E-2, or H-1B make more sense, we will point you to a partner attorney. The call is guidance, not legal advice.",
+              },
+              {
+                q: "How fast is a first draft?",
+                a: "Most users have a serious first draft the same afternoon they open a case. The agent works in real time: you paste links to papers, patents, press, or profiles, and it captures them as numbered exhibits, then drafts each criterion in your voice with citations already wired in. The first version is rarely final — you will iterate with the agent, add exhibits, and refine the legal argument — but the starting point is usually far enough along that you can see whether the petition is viable within hours, not weeks.",
+              },
+              {
+                q: "Do you offer refunds or guarantee approval?",
+                a: "You can start for free, which gives you time to assess whether your application is viable before you pay the $249 unlock. We do not offer refunds once a case is opened, because the drafting work is performed immediately and the compiled packet is delivered. We also do not guarantee approval: USCIS decisions depend on facts outside our control, and we do not evaluate whether your background is ready for adjudication — that is between you and your attorney. We are a drafting tool, not a law firm, and not a substitute for legal counsel.",
+              },
+              {
+                q: "Where does my data go?",
+                a: "Your workspace is isolated to your account and never used to train any model. All traffic is encrypted in transit, and access is scoped per case. You can export your draft and exhibits at any time, and if you delete your account we remove your data according to our retention policy. We use enterprise-grade infrastructure and do not sell or share your information with third parties except as needed to provide the service, such as sending your draft to a partner attorney if you explicitly choose that option.",
+              },
+              {
+                q: "How does the partner lawyer network work?",
+                a: "We partner with independent immigration law firms who can review and file your draft at a pre-negotiated partner rate. You are never required to use a partner — you can self-file the compiled PDF, and many customers do. If you want attorney review, we introduce you to a firm that matches your route and location; any attorney-client relationship is between you and that firm. visaworker.ai does not supervise or control their work, and we do not take a referral fee that is hidden in your bill.",
+              },
+              {
+                q: "Can I self-host or use my own API key?",
+                a: "Yes. The core product is open-source and you can run it on your own infrastructure for free, including with your own Anthropic or OpenAI API key. If you prefer the hosted version, you can also bring your own key and pay nothing for model usage. The $249 one-time unlock only applies if you want hosted drafting without supplying your own API key. Companies and law firms can also choose a managed workspace with seats, billing controls, and support.",
+              },
+            ].map((f) => (
+              <details key={f.q} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-left">
+                  <h3 className="font-serif text-lg leading-snug text-ink md:text-xl">{f.q}</h3>
+                  <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-ink/50 transition-transform group-open:rotate-180 group-open:text-crimson" />
+                </summary>
+                <p className="mt-3 text-[15px] leading-relaxed text-ink/75">{f.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -702,7 +938,7 @@ function Landing() {
               <span>For immigration lawyers</span>
             </div>
             <h2 className="mt-6 font-serif text-3xl leading-[1.05] sm:text-4xl md:text-5xl">
-              Run your practice on <span className="italic text-gold">visaworker.ai.</span>
+              Get <span className="italic text-gold">visaworker.ai</span> support for your practice.
             </h2>
             <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-paper/70 md:text-lg">
               A subscription workspace for firms. Draft faster across every case, manage clients in one place, and choose whether you bear the cost or your clients do.
@@ -728,61 +964,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* §04.5 — Ode to America */}
-      <section className="relative z-10 overflow-hidden bg-parchment py-24 md:py-32">
-        <div className="relative mx-auto max-w-4xl px-6 text-center md:px-10">
-          <div className="flex items-center justify-center gap-3 text-[11px] font-bold uppercase tracking-[0.28em] text-crimson">
-            <span className="h-px w-8 bg-crimson/60" />
-            <span>An ode to America</span>
-            <span className="h-px w-8 bg-crimson/60" />
-          </div>
-          <h2 className="mt-6 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
-            Thank you, <span className="italic text-crimson">America.</span>
-          </h2>
-          <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-ink/70 md:text-lg">
-            For the immigrants who built it — and for the ones still on their way.
-          </p>
-          <div className="mt-10 overflow-hidden border border-ink/15 bg-ink shadow-[10px_10px_0_0_var(--crimson)]">
-            <YouTubeHoverPlayer
-              videoId="oJwtT-b8nis"
-              title="An ode to America"
-            />
-          </div>
-        </div>
-      </section>
 
-      {/* §06 — Open source */}
-      <section className="relative z-10 overflow-hidden bg-paper py-20 md:py-24">
-        <div className="mx-auto max-w-[1100px] px-6 md:px-10">
-          <div className="grid gap-10 md:grid-cols-[1fr_1.4fr] md:items-center">
-            <div>
-              <SectionTag color="navy">Open source</SectionTag>
-              <h2 className="mt-5 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
-                Built in the <span className="italic text-crimson">open.</span>
-              </h2>
-            </div>
-            <div>
-              <p className="text-[15px] leading-relaxed text-ink/70 md:text-lg">
-                Every prompt, petition template, and exhibit tool that drafts your case is published under a source-available license. Self-host with your own Anthropic key, or trust the hosted version.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
-                >
-                  <Link to="/open-source">
-                    About open source
-                    <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
-                  </Link>
-                </Button>
-                <GitHubStarButton className="h-[46px] rounded-none border-2 border-ink/20" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* §05 — Final CTA */}
       <section className="relative z-10 overflow-hidden bg-parchment py-24 md:py-32">
@@ -793,7 +975,7 @@ function Landing() {
             Start for free in <span className="italic text-crimson">60 seconds.</span>
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-ink/60">
-            Pick your visa, drop your links, watch the first draft take shape. Pay $249 only when you're ready to unlock the hosted drafting — then self-file or hand it to a partner attorney.
+            Start your petition free. Unlock the complete case when you're ready.
           </p>
           <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
             <Button
@@ -809,12 +991,14 @@ function Landing() {
               variant="ghost"
               className="h-14 rounded-none border-2 border-ink/20 bg-transparent px-6 text-[12px] font-bold uppercase tracking-[0.2em] text-ink hover:border-ink hover:bg-ink hover:text-paper"
             >
-              <Link to="/demo">Try the live demo →</Link>
+              <Link
+                to="/strategy-call"
+                onClick={() => track("landing_strategy_call_cta_clicked", { location: "final_cta" })}
+              >
+                Book a strategy call
+              </Link>
             </Button>
           </div>
-          <p className="mt-6 text-xs text-ink/50">
-            No card to preview · $249 flat to unlock · Not a law firm.
-          </p>
         </div>
       </section>
       </main>
@@ -928,7 +1112,63 @@ function PlatformPreviewSection() {
 }
 
 
+/**
+ * The scheduler is a heavy client-only widget, so it is only mounted (and its
+ * chunk fetched) once the visitor asks for it. The section copy above it stays
+ * server-rendered.
+ */
+function LandingScheduler() {
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <div className="border-2 border-ink/15 bg-white p-8 shadow-[8px_8px_0_0_var(--navy)] sm:p-10">
+        <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-serif text-2xl leading-tight text-ink sm:text-3xl">
+              Pick a time that works for you.
+            </p>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink/70">
+              Free · no obligation · you'll get a calendar invite with your private call link.
+            </p>
+          </div>
+          <Button
+            onClick={() => {
+              setOpen(true);
+              track("landing_strategy_call_cta_clicked", { location: "scheduler_section" });
+            }}
+            className="shrink-0 bg-crimson px-7 py-6 text-[12px] font-bold uppercase tracking-[0.18em] text-paper hover:bg-crimson/90"
+          >
+            Pick a time
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <ClientOnly
+      fallback={
+        <div className="h-72 border-2 border-ink/15 bg-white shadow-[8px_8px_0_0_var(--navy)]" />
+      }
+    >
+      <Suspense
+        fallback={
+          <div className="h-72 border-2 border-ink/15 bg-white shadow-[8px_8px_0_0_var(--navy)]" />
+        }
+      >
+        <StrategyCallScheduler
+          onCallNow={() => {
+            window.location.href = "/strategy-call";
+          }}
+        />
+      </Suspense>
+    </ClientOnly>
+  );
+}
+
 function SectionTag({
+
   num,
   children,
   color,
@@ -952,16 +1192,55 @@ function SectionTag({
   );
 }
 
-function Step({
-  n,
-  icon: Icon,
+function WhyCard({
+  icon,
   title,
   body,
+  stat,
+  statLabel,
 }: {
-  n: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: React.ReactNode;
   title: string;
   body: string;
+  stat: string;
+  statLabel: string;
+}) {
+  return (
+    <div
+      data-reveal
+      data-tilt
+      className="group relative flex flex-col overflow-hidden border-2 border-ink/10 bg-parchment p-7 transition-colors hover:border-ink/20 hover:bg-white sm:p-8"
+    >
+      <div className="flex h-12 w-12 items-center justify-center rounded-none bg-navy text-paper shadow-[4px_4px_0_0_var(--crimson)] transition-all group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:shadow-[6px_6px_0_0_var(--crimson)]">
+        {icon}
+      </div>
+      <h3 className="mt-6 font-serif text-2xl leading-tight text-ink">{title}</h3>
+      <p className="mt-3 text-[15px] leading-relaxed text-ink/70">{body}</p>
+      <div className="mt-auto pt-8">
+        <div className="h-px w-full rule-gold" />
+        <div className="mt-4 flex items-baseline gap-2">
+          <span className="font-serif text-3xl text-crimson">{stat}</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/50">{statLabel}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Step({
+  n,
+  img,
+  title,
+  body,
+  to,
+  cta,
+}: {
+  n: string;
+  img: string;
+  title: string;
+  body: string;
+  to?: string;
+  cta?: string;
 }) {
   return (
     <div
@@ -969,15 +1248,30 @@ function Step({
       data-tilt
       className="group relative flex flex-col gap-4 overflow-hidden bg-paper p-6 transition-colors hover:bg-white sm:p-7"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <span className="gold-sweep font-serif text-4xl leading-none text-crimson">{n}</span>
-        <span className="inline-flex h-10 w-10 items-center justify-center border border-navy/25 bg-parchment transition-all duration-300 group-hover:-translate-y-0.5 group-hover:rotate-3 group-hover:border-crimson">
-          <Icon className="h-4.5 w-4.5 text-navy transition-colors group-hover:text-crimson" strokeWidth={1.5} />
-        </span>
+        <img
+          src={img}
+          alt=""
+          loading="lazy"
+          width={816}
+          height={816}
+          className="-mr-2 -mt-2 h-24 w-24 object-contain transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-2"
+        />
       </div>
       <div className="h-px w-full rule-navy" />
       <h3 data-tilt-lift className="font-serif text-xl leading-tight text-ink">{title}</h3>
       <p className="text-[14px] leading-relaxed text-ink/70">{body}</p>
+      {to && cta && (
+        <Link
+          to={to}
+          onClick={() => track("landing_strategy_call_cta_clicked", { location: "how_it_works" })}
+          className="mt-auto inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.18em] text-crimson hover:underline"
+        >
+          {cta}
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      )}
     </div>
   );
 }
@@ -1035,8 +1329,8 @@ function CompareRow({
   highlight?: boolean;
 }) {
   return (
-    <div className="grid gap-0 border-b border-ink/10 last:border-b-0 md:grid-cols-4">
-      <div className="border-b border-ink/10 bg-parchment px-5 py-4 text-[10px] font-bold uppercase tracking-[0.24em] text-navy md:border-b-0 md:border-r md:border-ink/10">
+    <div className="group grid gap-0 border-b border-ink/10 last:border-b-0 transition-colors duration-200 hover:bg-parchment md:grid-cols-4">
+      <div className="border-b border-ink/10 border-l-2 border-transparent bg-parchment px-5 py-4 text-[10px] font-bold uppercase tracking-[0.24em] text-navy transition-colors duration-200 group-hover:border-crimson group-hover:text-crimson md:border-b-0 md:border-r md:border-ink/10">
         {label}
       </div>
       <CompareCell headerOnMobile="Word + email" tone="bad">
@@ -1063,21 +1357,27 @@ function CompareCell({
   tone: "good" | "bad";
   highlight?: boolean;
 }) {
+  const isGood = tone === "good";
   return (
     <div
-      className={
-        "flex items-center gap-3 border-b border-ink/10 px-5 py-4 text-[14px] last:border-b-0 md:border-b-0 md:border-l md:border-ink/10 " +
-        (tone === "good"
-          ? `border-l-2 md:border-l-2 md:!border-crimson ${highlight ? "bg-crimson/[0.08] font-semibold text-crimson" : "bg-crimson/[0.04] text-ink"}`
-          : "text-ink/70")
-      }
+      className={cn(
+        "flex items-center gap-3 border-b border-ink/10 px-5 py-4 text-[14px] transition-colors duration-200 last:border-b-0 md:border-b-0 md:border-l md:border-ink/10",
+        isGood
+          ? cn(
+              "border-l-2 md:border-l-2 md:!border-crimson",
+              highlight
+                ? "bg-crimson/[0.08] font-semibold text-crimson group-hover:bg-crimson/[0.10]"
+                : "bg-crimson/[0.04] text-ink group-hover:bg-crimson/[0.08]"
+            )
+          : "text-ink/70"
+      )}
     >
       <span className="min-w-[110px] text-[10px] font-bold uppercase tracking-[0.22em] text-ink/40 md:hidden">
         {headerOnMobile}
       </span>
       <span className="flex flex-1 items-center gap-2">
-        {tone === "good" ? (
-          <Check className="h-3.5 w-3.5 shrink-0 text-crimson" strokeWidth={3} />
+        {isGood ? (
+          <Check className="h-3.5 w-3.5 shrink-0 text-crimson transition-transform duration-200 group-hover:scale-110" strokeWidth={3} />
         ) : tone === "bad" ? (
           <X className="h-3.5 w-3.5 shrink-0 text-ink/30" strokeWidth={2.5} />
         ) : (
@@ -1089,19 +1389,12 @@ function CompareCell({
   );
 }
 
-function FaqItem({ q, a }: { q: string; a: string }) {
-  return (
-    <div className="grid gap-4 border-b border-ink/15 py-8 md:grid-cols-[1fr_1.6fr] md:gap-10">
-      <dt className="font-serif text-xl leading-tight text-ink md:text-2xl">{q}</dt>
-      <dd className="text-[15px] leading-relaxed text-ink/70 md:text-base">{a}</dd>
-    </div>
-  );
-}
 
 function PriceCard({
-  headline, price, subtitle, features, cta, accent, badge, to = "/auth",
+  headline, pricePrefix, price, subtitle, features, cta, accent, badge, to = "/auth",
 }: {
   headline: string;
+  pricePrefix?: string;
   price: string;
   subtitle: string;
   features: string[];
@@ -1134,7 +1427,20 @@ function PriceCard({
       <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-navy">
         {headline}
       </p>
-      <p className="mt-4 font-serif text-5xl leading-none text-ink sm:text-6xl md:text-7xl">{price}</p>
+      {pricePrefix ? (
+        <>
+          <p className="mt-4 font-serif text-xl italic leading-none text-ink/60">
+            {pricePrefix}
+          </p>
+          <p className="mt-1 font-serif text-5xl leading-none text-ink sm:text-6xl md:text-7xl">
+            {price}
+          </p>
+        </>
+      ) : (
+        <p className="mt-4 font-serif text-5xl leading-none text-ink sm:text-6xl md:text-7xl">
+          {price}
+        </p>
+      )}
       <p className="mt-3 text-sm leading-relaxed text-ink/70">{subtitle}</p>
 
       <div className="mt-6 h-px w-full rule-gold" />
@@ -1191,33 +1497,68 @@ function SealMark({ className = "" }: { className?: string }) {
 
 /* --------- Statue hero visual --------- */
 function StatueHero() {
+  const [playing, setPlaying] = useState(false);
   return (
     <div className="relative">
-      {/* Back card (rotated) */}
-      <div className="absolute inset-0 translate-x-3 translate-y-3 rotate-2 border border-ink/10 bg-parchment shadow-plate" />
+      {/* Red shadow box backdrop */}
+      <div className="absolute inset-0 translate-x-2 translate-y-2 bg-crimson" />
       {/* Main frame */}
-      <div className="relative overflow-hidden border border-ink/15 bg-parchment shadow-plate">
-        <img
-          src={statueOfLiberty}
-          alt="Statue of Liberty — etched engraving in parchment tones"
-          width={896}
-          height={1408}
-          className="block h-[560px] w-full object-cover object-center md:h-[640px]"
-        />
-        {/* Parchment wash */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-parchment via-parchment/20 to-transparent" />
-        <div className="pointer-events-none absolute inset-0 bg-paper-grain opacity-30 mix-blend-multiply" />
+      <div className="relative overflow-hidden border-2 border-ink/15 bg-parchment shadow-plate">
+        {playing ? (
+          <iframe
+            className="block h-[560px] w-full bg-ink md:h-[640px]"
+            src="https://www.youtube-nocookie.com/embed/oJwtT-b8nis?autoplay=1&rel=0&modestbranding=1&playsinline=1"
+            title="An ode to America"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        ) : (
+          <>
+            <img
+              src={statueOfLiberty}
+              alt="Statue of Liberty — etched engraving in parchment tones"
+              width={896}
+              height={1408}
+              fetchPriority="high"
+              decoding="async"
+              className="block h-[560px] w-full object-cover object-center md:h-[640px]"
+            />
 
-        {/* Bottom caption plate */}
-        <div className="absolute inset-x-0 bottom-0 border-t border-ink/15 bg-paper/95 px-6 py-4 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.28em] text-navy">
-            <span>Est. 1886</span>
-            <span className="text-crimson">Liber · Tas</span>
-          </div>
-          <p className="mt-2 font-serif text-lg italic leading-snug text-ink">
-            "Give me your tired, your yearners of extraordinary ability…"
-          </p>
-        </div>
+
+            {/* Play button — opens the "Ode to America" film inline */}
+            <button
+              type="button"
+              onClick={() => {
+                track("landing_ode_video_played", { location: "hero" });
+                setPlaying(true);
+              }}
+              aria-label="Play video: An ode to America"
+              className="group absolute inset-0 flex cursor-pointer items-center justify-center focus:outline-none"
+            >
+              <span className="flex flex-col items-center gap-4">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-paper shadow-[4px_4px_0_0_var(--crimson)] transition group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:shadow-[6px_6px_0_0_var(--crimson)] md:h-20 md:w-20">
+                  <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7 fill-ink md:h-8 md:w-8" aria-hidden>
+                    <path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z" />
+                  </svg>
+                </span>
+                <span className="border border-ink/15 bg-paper/95 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.28em] text-ink shadow-[3px_3px_0_0_var(--crimson)] transition group-hover:-translate-y-0.5">
+                  An ode to America
+                </span>
+              </span>
+            </button>
+
+            {/* Bottom caption plate */}
+            <div className="absolute inset-x-0 bottom-0 border-t border-ink/15 bg-paper/95 px-6 py-4 backdrop-blur-sm">
+              <div className="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.28em] text-navy">
+                <span>Est. 1886</span>
+                <span className="text-crimson">Liber · Tas</span>
+              </div>
+              <p className="mt-2 font-serif text-lg italic leading-snug text-ink">
+                "Give me your tired, your yearners of extraordinary ability…"
+              </p>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Stamp corner — sits on top of the frame */}

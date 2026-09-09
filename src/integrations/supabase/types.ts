@@ -14,6 +14,277 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_manager_settings: {
+        Row: {
+          auto_send_enabled: boolean
+          hourly_review_cap: number
+          id: boolean
+          inactivity_enabled: boolean
+          inactivity_max_days: number
+          inactivity_min_days: number
+          onboarding_delay_hours: number
+          onboarding_enabled: boolean
+          onboarding_window_hours: number
+          paid_only: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          auto_send_enabled?: boolean
+          hourly_review_cap?: number
+          id?: boolean
+          inactivity_enabled?: boolean
+          inactivity_max_days?: number
+          inactivity_min_days?: number
+          onboarding_delay_hours?: number
+          onboarding_enabled?: boolean
+          onboarding_window_hours?: number
+          paid_only?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          auto_send_enabled?: boolean
+          hourly_review_cap?: number
+          id?: boolean
+          inactivity_enabled?: boolean
+          inactivity_max_days?: number
+          inactivity_min_days?: number
+          onboarding_delay_hours?: number
+          onboarding_enabled?: boolean
+          onboarding_window_hours?: number
+          paid_only?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      account_review_messages: {
+        Row: {
+          auto_sent: boolean
+          body_md: string | null
+          body_text: string
+          created_at: string
+          direction: string
+          from_email: string | null
+          id: string
+          in_reply_to: string | null
+          message_id: string | null
+          raw: Json | null
+          resend_id: string | null
+          review_id: string
+          subject: string
+          to_email: string | null
+        }
+        Insert: {
+          auto_sent?: boolean
+          body_md?: string | null
+          body_text?: string
+          created_at?: string
+          direction: string
+          from_email?: string | null
+          id?: string
+          in_reply_to?: string | null
+          message_id?: string | null
+          raw?: Json | null
+          resend_id?: string | null
+          review_id: string
+          subject?: string
+          to_email?: string | null
+        }
+        Update: {
+          auto_sent?: boolean
+          body_md?: string | null
+          body_text?: string
+          created_at?: string
+          direction?: string
+          from_email?: string | null
+          id?: string
+          in_reply_to?: string | null
+          message_id?: string | null
+          raw?: Json | null
+          resend_id?: string | null
+          review_id?: string
+          subject?: string
+          to_email?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_review_messages_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "account_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      account_reviews: {
+        Row: {
+          analysis: Json
+          auto_sent: boolean
+          confidence: string
+          context_snapshot: Json
+          created_at: string
+          discarded_at: string | null
+          email_body_md: string
+          email_subject: string
+          hold_reason: string | null
+          id: string
+          last_inbound_at: string | null
+          last_outbound_at: string | null
+          project_id: string | null
+          reply_confidence: string | null
+          reply_draft_body_md: string | null
+          reply_draft_subject: string | null
+          resend_id: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          status: string
+          thread_status: string
+          trigger: string
+          user_id: string
+        }
+        Insert: {
+          analysis?: Json
+          auto_sent?: boolean
+          confidence?: string
+          context_snapshot?: Json
+          created_at?: string
+          discarded_at?: string | null
+          email_body_md: string
+          email_subject: string
+          hold_reason?: string | null
+          id?: string
+          last_inbound_at?: string | null
+          last_outbound_at?: string | null
+          project_id?: string | null
+          reply_confidence?: string | null
+          reply_draft_body_md?: string | null
+          reply_draft_subject?: string | null
+          resend_id?: string | null
+          reviewed_by?: string | null
+          sent_at?: string | null
+          status?: string
+          thread_status?: string
+          trigger: string
+          user_id: string
+        }
+        Update: {
+          analysis?: Json
+          auto_sent?: boolean
+          confidence?: string
+          context_snapshot?: Json
+          created_at?: string
+          discarded_at?: string | null
+          email_body_md?: string
+          email_subject?: string
+          hold_reason?: string | null
+          id?: string
+          last_inbound_at?: string | null
+          last_outbound_at?: string | null
+          project_id?: string | null
+          reply_confidence?: string | null
+          reply_draft_body_md?: string | null
+          reply_draft_subject?: string | null
+          resend_id?: string | null
+          reviewed_by?: string | null
+          sent_at?: string | null
+          status?: string
+          thread_status?: string
+          trigger?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_reviews_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blog_posts: {
+        Row: {
+          author_name: string | null
+          body_html: string
+          body_json: Json | null
+          canonical_url: string | null
+          category: string | null
+          cover_image_alt: string | null
+          cover_image_is_custom: boolean
+          cover_image_url: string | null
+          created_at: string
+          created_by: string | null
+          excerpt: string
+          featured: boolean
+          id: string
+          meta_description: string | null
+          meta_title: string | null
+          og_image_url: string | null
+          published_at: string | null
+          reading_minutes: number | null
+          research_sources: Json
+          slug: string
+          status: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_name?: string | null
+          body_html?: string
+          body_json?: Json | null
+          canonical_url?: string | null
+          category?: string | null
+          cover_image_alt?: string | null
+          cover_image_is_custom?: boolean
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string
+          featured?: boolean
+          id?: string
+          meta_description?: string | null
+          meta_title?: string | null
+          og_image_url?: string | null
+          published_at?: string | null
+          reading_minutes?: number | null
+          research_sources?: Json
+          slug: string
+          status?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          author_name?: string | null
+          body_html?: string
+          body_json?: Json | null
+          canonical_url?: string | null
+          category?: string | null
+          cover_image_alt?: string | null
+          cover_image_is_custom?: boolean
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string
+          featured?: boolean
+          id?: string
+          meta_description?: string | null
+          meta_title?: string | null
+          og_image_url?: string | null
+          published_at?: string | null
+          reading_minutes?: number | null
+          research_sources?: Json
+          slug?: string
+          status?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       compile_requests: {
         Row: {
           completed_at: string | null
@@ -106,16 +377,19 @@ export type Database = {
         Row: {
           exhibit_id: string
           extracted_text: string | null
+          extraction_source: string | null
           updated_at: string
         }
         Insert: {
           exhibit_id: string
           extracted_text?: string | null
+          extraction_source?: string | null
           updated_at?: string
         }
         Update: {
           exhibit_id?: string
           extracted_text?: string | null
+          extraction_source?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -466,6 +740,201 @@ export type Database = {
           },
         ]
       }
+      model_usage_events: {
+        Row: {
+          ai_mode: string
+          billed_tokens: number
+          cache_read_tokens: number
+          cache_write_tokens: number
+          created_at: string
+          id: string
+          input_tokens: number
+          label: string
+          output_tokens: number
+          project_id: string
+        }
+        Insert: {
+          ai_mode?: string
+          billed_tokens?: number
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          created_at?: string
+          id?: string
+          input_tokens?: number
+          label?: string
+          output_tokens?: number
+          project_id: string
+        }
+        Update: {
+          ai_mode?: string
+          billed_tokens?: number
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          created_at?: string
+          id?: string
+          input_tokens?: number
+          label?: string
+          output_tokens?: number
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "model_usage_events_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_user_id: string | null
+          created_at: string
+          email: string
+          id: string
+          invited_by: string | null
+          org_id: string
+          sent_at: string | null
+          status: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_user_id?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          invited_by?: string | null
+          org_id: string
+          sent_at?: string | null
+          status?: string
+          token: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_user_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          invited_by?: string | null
+          org_id?: string
+          sent_at?: string | null
+          status?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invites_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_members: {
+        Row: {
+          created_at: string
+          id: string
+          org_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          org_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          org_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_requests: {
+        Row: {
+          company_name: string
+          contact_email: string
+          created_at: string
+          handled_at: string | null
+          id: string
+          note: string | null
+          team_size: number | null
+        }
+        Insert: {
+          company_name: string
+          contact_email: string
+          created_at?: string
+          handled_at?: string | null
+          id?: string
+          note?: string | null
+          team_size?: number | null
+        }
+        Update: {
+          company_name?: string
+          contact_email?: string
+          created_at?: string
+          handled_at?: string | null
+          id?: string
+          note?: string | null
+          team_size?: number | null
+        }
+        Relationships: []
+      }
+      organizations: {
+        Row: {
+          contact_email: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          join_code: string
+          name: string
+          notes: string | null
+          seats_purchased: number
+          updated_at: string
+        }
+        Insert: {
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          join_code: string
+          name: string
+          notes?: string | null
+          seats_purchased?: number
+          updated_at?: string
+        }
+        Update: {
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          join_code?: string
+          name?: string
+          notes?: string | null
+          seats_purchased?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       partner_firms: {
         Row: {
           blurb: string
@@ -613,6 +1082,7 @@ export type Database = {
           field: string | null
           id: string
           name: string
+          org_id: string | null
           owner_id: string
           profile_data: Json
           ref_code: string | null
@@ -634,6 +1104,7 @@ export type Database = {
           field?: string | null
           id?: string
           name: string
+          org_id?: string | null
           owner_id: string
           profile_data?: Json
           ref_code?: string | null
@@ -655,6 +1126,7 @@ export type Database = {
           field?: string | null
           id?: string
           name?: string
+          org_id?: string | null
           owner_id?: string
           profile_data?: Json
           ref_code?: string | null
@@ -664,7 +1136,15 @@ export type Database = {
           updated_at?: string
           visa_type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "projects_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       section_suggestions: {
         Row: {
@@ -889,10 +1369,52 @@ export type Database = {
           },
         ]
       }
+      unmatched_email_replies: {
+        Row: {
+          assigned_at: string | null
+          assigned_review_id: string | null
+          body_text: string
+          created_at: string
+          from_email: string
+          id: string
+          raw: Json | null
+          subject: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_review_id?: string | null
+          body_text?: string
+          created_at?: string
+          from_email?: string
+          id?: string
+          raw?: Json | null
+          subject?: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_review_id?: string | null
+          body_text?: string
+          created_at?: string
+          from_email?: string
+          id?: string
+          raw?: Json | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unmatched_email_replies_assigned_review_id_fkey"
+            columns: ["assigned_review_id"]
+            isOneToOne: false
+            referencedRelation: "account_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uploads: {
         Row: {
           created_at: string
           extracted_text: string | null
+          extraction_source: string | null
           id: string
           kind: string
           mime_type: string
@@ -906,6 +1428,7 @@ export type Database = {
         Insert: {
           created_at?: string
           extracted_text?: string | null
+          extraction_source?: string | null
           id?: string
           kind?: string
           mime_type?: string
@@ -919,6 +1442,7 @@ export type Database = {
         Update: {
           created_at?: string
           extracted_text?: string | null
+          extraction_source?: string | null
           id?: string
           kind?: string
           mime_type?: string
@@ -946,11 +1470,145 @@ export type Database = {
           },
         ]
       }
+      visa_matcher_bookings: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          ip_hash: string | null
+          name: string | null
+          no_show_email_sent_at: string | null
+          reminder_sent_at: string | null
+          scheduled_at: string
+          session_id: string | null
+          status: string
+          timezone: string
+          token: string
+          updated_at: string
+          user_id: string | null
+          utm: Json | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          ip_hash?: string | null
+          name?: string | null
+          no_show_email_sent_at?: string | null
+          reminder_sent_at?: string | null
+          scheduled_at: string
+          session_id?: string | null
+          status?: string
+          timezone?: string
+          token: string
+          updated_at?: string
+          user_id?: string | null
+          utm?: Json | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          ip_hash?: string | null
+          name?: string | null
+          no_show_email_sent_at?: string | null
+          reminder_sent_at?: string | null
+          scheduled_at?: string
+          session_id?: string | null
+          status?: string
+          timezone?: string
+          token?: string
+          updated_at?: string
+          user_id?: string | null
+          utm?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visa_matcher_bookings_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "visa_matcher_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      visa_matcher_sessions: {
+        Row: {
+          answers: Json
+          claim_expires_at: string | null
+          claim_token: string | null
+          claimed_at: string | null
+          claimed_user_id: string | null
+          created_at: string
+          duration_seconds: number | null
+          email: string | null
+          id: string
+          ip_hash: string | null
+          name: string | null
+          project_id: string | null
+          shortlist: Json
+          status: string
+          updated_at: string
+          user_id: string | null
+          utm: Json | null
+          voice: string | null
+        }
+        Insert: {
+          answers?: Json
+          claim_expires_at?: string | null
+          claim_token?: string | null
+          claimed_at?: string | null
+          claimed_user_id?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          name?: string | null
+          project_id?: string | null
+          shortlist?: Json
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          utm?: Json | null
+          voice?: string | null
+        }
+        Update: {
+          answers?: Json
+          claim_expires_at?: string | null
+          claim_token?: string | null
+          claimed_at?: string | null
+          claimed_user_id?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          name?: string | null
+          project_id?: string | null
+          shortlist?: Json
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          utm?: Json | null
+          voice?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visa_matcher_sessions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      can_access_project: { Args: { _project_id: string }; Returns: boolean }
       consume_case_tokens: {
         Args: { _in: number; _out: number; _project_id: string }
         Returns: number
@@ -976,6 +1634,15 @@ export type Database = {
             Returns: string
           }
       increment_free_message: { Args: { _project_id: string }; Returns: number }
+      is_org_admin: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_org_member: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_visaworker_admin: { Args: { _user_id: string }; Returns: boolean }
       letter_public_sign_pdf: {
         Args: {
           _ip_hash: string
@@ -986,6 +1653,7 @@ export type Database = {
         }
         Returns: Json
       }
+      org_seats_remaining: { Args: { _org_id: string }; Returns: number }
       reorder_sections: {
         Args: { _ordered_ids: string[]; _project_id: string }
         Returns: undefined
@@ -1022,12 +1690,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1051,11 +1719,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1076,11 +1744,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1101,11 +1769,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1118,11 +1786,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

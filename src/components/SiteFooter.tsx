@@ -12,6 +12,9 @@ interface SiteFooterProps {
 }
 
 const DEFAULT_LINKS: FooterLink[] = [
+  { label: "For companies", to: "/for-companies" },
+  { label: "Blog", to: "/blog" },
+  { label: "Media", to: "/media" },
   { label: "Terms", to: "/terms" },
   { label: "Privacy", to: "/privacy" },
 ];
@@ -22,7 +25,8 @@ export function SiteFooter({ links = DEFAULT_LINKS }: SiteFooterProps) {
       <div className="mx-auto max-w-[1400px] px-6 py-8 md:px-10">
         <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-ink/60">
           <p className="tracking-wide">
-            © {new Date().getFullYear()} visaworker.ai · Not legal advice · Your data stays yours.
+            © {new Date().getFullYear()} Hiringagents, Inc. · visaworker.ai · Not legal advice · Your
+            data stays yours.
           </p>
           <div className="flex items-center gap-5">
             {links.map((link) => {
@@ -50,7 +54,8 @@ export function SiteFooter({ links = DEFAULT_LINKS }: SiteFooterProps) {
         </div>
 
         <p className="mt-5 max-w-[1100px] text-[10px] leading-relaxed text-ink/40">
-          Disclaimer: visaworker.ai is not a law firm. For legal advice specific to your case,
+          Disclaimer: visaworker.ai is a product of Hiringagents, Inc., 1885 Mission Street, San
+          Francisco, CA 94103. visaworker.ai is not a law firm. For legal advice specific to your case,
           please consult with a licensed attorney. Nothing on this website, including AI-generated
           drafts, guides, and resources, is intended to be legal advice, and use of this site does
           not create an attorney–client relationship. The services offered by visaworker.ai are

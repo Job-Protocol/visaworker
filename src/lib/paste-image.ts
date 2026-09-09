@@ -16,8 +16,13 @@ const SUPPORTED_IMAGE_MIMES = new Set([
   "image/gif",
 ]);
 
-const MAX_DIMENSION = 1800;
-const MAX_BASE64_BYTES = 3_800_000; // ~5MB base64
+// Screenshots are persisted into the chat thread and re-sent to the model on
+// every step, so keep them modest: 1400px is plenty for the model to read a
+// screenshot, and ~600KB of base64 keeps a single message from ballooning the
+// stored thread by megabytes.
+const MAX_DIMENSION = 1400;
+const MAX_BASE64_BYTES = 600_000;
+
 
 export function isSupportedImageFile(file: File | Blob | null | undefined): boolean {
   if (!file) return false;
@@ -92,13 +97,18 @@ export async function prepareImageAttachment(file: File | Blob): Promise<ImageAt
   if (!ctx) throw new Error("Canvas 2D context unavailable");
   ctx.drawImage(img, 0, 0, w, h);
 
-  // Try PNG first; if still too big, drop to JPEG.
+  // Try PNG first; if still too big, drop to JPEG and step the quality down
+  // until it fits the persisted-size budget.
   let outType: ImageAttachment["media_type"] = "image/png";
   let blob = await canvasToBlob(canvas, "image/png");
   if (blob.size > MAX_BASE64_BYTES * 0.75) {
-    blob = await canvasToBlob(canvas, "image/jpeg", 0.85);
     outType = "image/jpeg";
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      blob = await canvasToBlob(canvas, "image/jpeg", q);
+      if (blob.size <= MAX_BASE64_BYTES * 0.75) break;
+    }
   }
+
   const outUrl = await blobToDataUrl(blob);
   const outBase64 = outUrl.split(",")[1] ?? "";
 

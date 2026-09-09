@@ -29,7 +29,9 @@ gather evidence, draft the argument with an AI agent that knows the
 adjudication standard, and assemble the final packet. This repo is the
 open-source core of the product hosted at
 **[visaworker.ai](https://visaworker.ai)** — you can self-host the whole thing
-on your own Anthropic key.
+on your own Anthropic key. The hosted version is $249 per case with the AI key
+included, free if you bring your own key, and starts with a free AI strategy
+call if you're not sure which route fits.
 
 - **Agent-drafted letters.** Chat with a Claude agent scoped to a specific
   petition (O-1A, EB-1A, or NIW). It drafts and revises recommendation letters
@@ -100,6 +102,9 @@ app keeps working:
 | Managed Anthropic key | `src/ee/ai-managed` | `ee_required` (use BYOK) |
 | Lawyer intro flow     | `src/ee/lawyers`    | `ee_required`            |
 | Admin dashboards      | `src/ee/admin`      | `ee_required`            |
+| Blog CMS + OG cards   | `src/ee/blog`       | `ee_required`            |
+| Company / team plans  | `src/ee/orgs`       | `ee_required`            |
+| Account manager emails | `src/ee/account-manager` | `ee_required`   |
 
 Nothing in the core drafting loop — projects, the agent, evidence, letters, and
 the PDF build — depends on these. See [`ee/LICENSE`](./ee/LICENSE) for the

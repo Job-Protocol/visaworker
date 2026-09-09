@@ -82,8 +82,17 @@ EXCLUDES=(
   'src/routes/api/public/letter.$token.pdf.ts'
   'src/routes/letter.$token.tsx'
   'src/routes/_authenticated/admin.tsx'
+  # Staff-only admin console and company-seat management: hosted-only UI that
+  # reads EE-only data shapes, so it never builds against the stub barrel.
+  'src/components/admin' 'src/components/orgs'
+  'src/routes/_authenticated/team.tsx'
   'src/routes/_authenticated/account.referrals.tsx'
 )
+
+# admin.* subroutes (admin.index, admin.blog.*, admin.companies, ...)
+while IFS= read -r f; do
+  EXCLUDES+=("src/routes/_authenticated/$(basename "$f")")
+done < <(find "$SRC/src/routes/_authenticated" -maxdepth 1 -name 'admin.*' -type f)
 
 if command -v rsync >/dev/null 2>&1; then
   echo "→ copying working tree with rsync"

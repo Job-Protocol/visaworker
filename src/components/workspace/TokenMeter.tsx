@@ -2,6 +2,7 @@
 // compact progress bar. When budget is exhausted (paid case) or the free-tier
 // caps are hit, use <BudgetExhaustedCard /> instead.
 import { useQuery } from "@tanstack/react-query";
+import { goToCheckout } from "@/lib/go-to-checkout";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -44,7 +45,7 @@ export function useTopupCheckout(projectId: string) {
         toast.success(`+${(TOPUP_TOKEN_AMOUNT / 1_000_000).toFixed(0)}M tokens (bypass)`);
         return;
       }
-      if ("url" in res && res.url) window.location.href = res.url;
+      if ("url" in res && res.url) goToCheckout(res.url);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -59,7 +60,7 @@ export function useUnlockCheckout(projectId: string) {
         toast.success("Case unlocked (bypass)");
         return;
       }
-      if ("url" in res && res.url) window.location.href = res.url;
+      if ("url" in res && res.url) goToCheckout(res.url);
     },
     onError: (e: Error) => toast.error(e.message),
   });

@@ -12,4 +12,19 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    resolve: {
+      alias: [
+        // pdf-lib's `es/` build does `import { __extends } from "tslib"`, and the
+        // worker bundle resolves tslib to its CJS entry, so the interop wrapper
+        // yields `undefined` and every pdf-lib load throws
+        // "Cannot destructure property '__extends'". The prebuilt ESM bundle has
+        // tslib inlined, so alias to it.
+        {
+          find: /^pdf-lib$/,
+          replacement: "pdf-lib/dist/pdf-lib.esm.js",
+        },
+      ],
+    },
+  },
 });

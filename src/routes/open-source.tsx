@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SealMark } from "@/components/SealMark";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SectionTag } from "@/components/SectionTag";
 import {
   ArrowUpRight,
   Check,
@@ -38,7 +39,12 @@ export const Route = createFileRoute("/open-source")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://visaworker.ai/open-source" },
+      { property: "og:image", content: "https://visaworker.ai/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "visaworker.ai — the AI drafting agent for your immigration petition." },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://visaworker.ai/og-image.png" },
       { name: "twitter:title", content: "Open source — visaworker.ai" },
       {
         name: "twitter:description",
@@ -55,14 +61,10 @@ function OpenSourcePage() {
     <div className="relative min-h-screen bg-paper text-ink">
       <div className="h-1 w-full bg-gradient-to-r from-navy via-paper to-crimson" />
 
-      {/* Nav */}
       <SiteHeader
         current="open-source"
         cta={{ label: "View on GitHub", href: GITHUB_URL, external: true }}
       />
-
-
-
 
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-ink/10 bg-paper">
@@ -74,110 +76,145 @@ function OpenSourcePage() {
               "radial-gradient(circle at 15% 8%, oklch(0.78 0.13 82 / 0.16), transparent 55%), radial-gradient(circle at 85% 92%, oklch(0.51 0.19 27 / 0.09), transparent 60%)",
           }}
         />
-        <div className="relative mx-auto max-w-[1100px] px-6 pt-20 pb-24 text-center md:px-10 md:pt-28 md:pb-32">
+        <div className="relative mx-auto max-w-[1100px] px-6 pt-20 pb-20 text-center md:px-10 md:pt-28 md:pb-28">
           <div className="mx-auto flex max-w-[520px] items-center gap-4 text-[10px] font-bold uppercase tracking-[0.32em] text-ink/50">
             <span className="h-px flex-1 bg-ink/20" />
-            <span>Source available · BUSL 1.1</span>
+            <span>Open source · BUSL 1.1</span>
             <span className="h-px flex-1 bg-ink/20" />
           </div>
 
           <h1 className="mx-auto mt-10 max-w-[900px] font-serif text-[46px] leading-[1.02] text-ink sm:text-[64px] md:text-[84px] md:leading-[0.98]">
-            Read the prompts <span className="italic text-crimson">that draft your petition.</span>
+            Read the prompts{" "}
+            <span className="italic text-crimson">that draft your petition.</span>
           </h1>
 
-          <p className="mx-auto mt-8 max-w-[680px] text-[17px] leading-relaxed text-ink/70 md:text-[19px]">
-            Every prompt, every tool call, every LaTeX template behind an O-1A, EB-1A, or NIW draft —
-            published under a source-available license you can audit, fork, and self-host. Bring your
-            own Anthropic key. Your case never touches our servers. Don't have an attorney yet? The
-            hosted service can match you with a partner immigration law firm at a discounted
-            review-and-file rate.
+          <p className="mx-auto mt-8 max-w-[640px] text-[15px] leading-relaxed text-ink/70 md:text-lg">
+            Every prompt, tool call, and petition template behind an O-1A, EB-1A, or NIW draft is
+            published. Audit it, fork it, or self-host with your own Anthropic key.
           </p>
 
-
-          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+          <div className="mx-auto mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <Button
               asChild
               size="lg"
-              className="rounded-none border-b-2 border-crimson-deep bg-crimson px-6 py-6 text-[11px] font-bold uppercase tracking-[0.2em] text-paper shadow-none transition-all hover:-translate-y-px hover:bg-crimson-deep"
+              className="group h-14 rounded-none bg-crimson px-8 text-[12px] font-bold uppercase tracking-[0.2em] text-paper shadow-[6px_6px_0_0_var(--navy)] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-crimson-deep hover:shadow-[8px_8px_0_0_var(--navy)]"
             >
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">
                 Clone the repo
-                <ArrowUpRight className="ml-2 h-4 w-4" />
+                <ArrowUpRight className="ml-1.5 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </a>
             </Button>
             <Button
               asChild
               size="lg"
-              variant="outline"
-              className="rounded-none border-2 border-ink/20 bg-transparent px-6 py-6 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
+              variant="ghost"
+              className="h-14 rounded-none border-2 border-ink/20 bg-transparent px-6 text-[12px] font-bold uppercase tracking-[0.2em] text-ink hover:bg-ink hover:text-paper"
             >
               <Link to="/auth">Try the hosted version</Link>
             </Button>
           </div>
 
-          <p className="mt-6 text-xs uppercase tracking-[0.24em] text-ink/45">
-            One repo · Two licenses · Zero telemetry when self-hosted
+          <p className="mt-8 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-ink/50">
+            One repo — Two licenses — Zero telemetry when self-hosted
           </p>
+
+          <div className="mx-auto mt-14 max-w-[820px] border-t border-ink/15 pt-8">
+            <dl className="grid grid-cols-1 gap-8 text-left sm:grid-cols-3">
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.24em] text-ink/50">
+                  The licence
+                </dt>
+                <dd className="mt-2 font-serif text-[22px] leading-tight text-navy">
+                  Source <span className="italic text-crimson">available.</span>
+                </dd>
+                <p className="mt-1 text-[12px] text-ink/60">BUSL 1.1 → Apache 2.0 after four years.</p>
+              </div>
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.24em] text-ink/50">
+                  The key
+                </dt>
+                <dd className="mt-2 font-serif text-[22px] leading-tight text-navy">
+                  Bring your <span className="italic text-crimson">own.</span>
+                </dd>
+                <p className="mt-1 text-[12px] text-ink/60">Your case never touches our servers.</p>
+              </div>
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.24em] text-ink/50">
+                  The output
+                </dt>
+                <dd className="mt-2 font-serif text-[22px] leading-tight text-navy">
+                  Filing-ready <span className="italic text-crimson">petitions.</span>
+                </dd>
+                <p className="mt-1 text-[12px] text-ink/60">O-1A · EB-1A · NIW.</p>
+              </div>
+            </dl>
+          </div>
         </div>
       </section>
 
       {/* Why open source */}
-      <section className="border-b border-ink/10 bg-paper py-24 md:py-32">
+      <section className="border-b border-ink/10 bg-paper py-20 md:py-24">
         <div className="mx-auto max-w-[1100px] px-6 md:px-10">
           <div className="max-w-[720px]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.32em] text-navy">
-              Why open source
-            </div>
-            <h2 className="mt-4 font-serif text-[36px] leading-tight text-ink md:text-[52px]">
-              The prompts are the product. Hiding them was never going to work.
+            <SectionTag color="navy">Why open source</SectionTag>
+            <h2 className="mt-4 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+              The prompts are the product,{" "}
+              <br className="hidden sm:block" />
+              <span className="italic text-crimson">so we published them.</span>
             </h2>
-            <p className="mt-6 text-[17px] leading-relaxed text-ink/70">
-              An AI that drafts a legal filing has to earn trust. You can't earn it behind a curtain.
-              So we published the curtain. Read the system prompt. Read the tool schemas. Read the
-              LaTeX skeleton the agent uses to build a petition. Then decide.
+            <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
+              An AI that drafts a legal filing has to earn trust, and you can't earn it behind a
+              curtain. Read the system prompt, the tool schemas, and the LaTeX skeleton — then decide.
             </p>
           </div>
 
-          <div className="mt-14 grid gap-px overflow-hidden border border-ink/15 bg-ink/15 md:grid-cols-3">
+          <div className="mt-12 grid gap-px overflow-hidden border border-ink/15 bg-ink/15 md:grid-cols-3">
             <Pillar
               icon={KeyRound}
               title="BYOK by default"
-              body="Self-host with your own Anthropic key. Your prompts and case data go directly to Anthropic. We're not in the loop."
+              body="Self-host with your own Anthropic key. Your prompts and case data go straight to Anthropic — we're not in the loop."
             />
             <Pillar
               icon={Code2}
               title="Prompts published"
-              body="agent-turn, agent-tools, petition-templates, exhibit-review, letters — all in the tree. Fork, tune, or audit."
+              body="Agent turns, tools, petition templates, exhibit review, letters — all in the tree. Fork, tune, or audit."
             />
             <Pillar
               icon={ShieldCheck}
-              title="Trust, testable"
-              body="No black box for the part that matters. If it drafts a bad section, you can see exactly why and fix it."
+              title="Trust you can test"
+              body="No black box for the part that matters. If a section drafts badly, you can see exactly why and fix it."
             />
           </div>
         </div>
       </section>
 
+      {/* Red-white-blue stripe divider */}
+      <div className="relative z-20 flex h-2 w-full">
+        <div className="flex-1 bg-navy" />
+        <div className="flex-1 bg-paper" />
+        <div className="flex-1 bg-crimson" />
+      </div>
+
       {/* What's open vs closed */}
-      <section className="border-b border-ink/10 bg-linen py-24 md:py-32">
+      <section className="border-b border-ink/10 bg-parchment py-20 md:py-24">
         <div className="mx-auto max-w-[1100px] px-6 md:px-10">
           <div className="max-w-[720px]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.32em] text-navy">
-              Open-core, honestly labeled
-            </div>
-            <h2 className="mt-4 font-serif text-[36px] leading-tight text-ink md:text-[52px]">
-              What's in the repo. What isn't.
+            <SectionTag color="crimson">Open core</SectionTag>
+            <h2 className="mt-4 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+              What's in the repo.{" "}
+              <span className="italic text-crimson">What isn't.</span>
             </h2>
-            <p className="mt-6 text-[17px] leading-relaxed text-ink/70">
+            <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
               Everything that drafts a petition is open. Everything that runs the hosted business —
-              Stripe, referrals, the lawyer network, transactional email — lives in a{" "}
-              <code className="border border-ink/15 bg-paper px-1.5 py-0.5 font-mono text-[13px] text-crimson">/ee</code>{" "}
-              folder under a proprietary license. Self-hosters get working stubs; the hosted service
-              runs the real thing.
+              Stripe, referrals, the lawyer network, email — lives in a{" "}
+              <code className="border border-ink/15 bg-paper px-1.5 py-0.5 font-mono text-[13px] text-crimson">
+                /ee
+              </code>{" "}
+              folder under a proprietary licence. Self-hosters get working stubs.
             </p>
           </div>
 
-          <div className="mt-14 grid gap-8 md:grid-cols-2">
+          <div className="mt-12 grid gap-8 md:grid-cols-2">
             <SplitCard
               tag="Open · BUSL 1.1"
               title="The drafting workspace"
@@ -198,37 +235,38 @@ function OpenSourcePage() {
                 "Managed Anthropic billing (per-case Stripe checkout)",
                 "Referral engine + credits + payouts",
                 "Partner law-firm directory + discounted review-and-file intros",
-                "Lifecycle + transactional email templates",
+                "Lifecycle + transactional email",
                 "Admin console",
-                "PostHog + Meta Pixel + CAPI wiring",
+                "Analytics wiring",
               ]}
               muted
             />
           </div>
 
           <p className="mt-10 text-sm leading-relaxed text-ink/60">
-            The boundary is enforced by CI: open code can only reach the enterprise surface through a
-            single documented barrel with a no-op stub. Delete <code className="border border-ink/15 bg-paper px-1.5 py-0.5 font-mono text-[12px] text-crimson">/ee</code>{" "}
-            and the app still builds, still drafts petitions — it just doesn't send emails or charge
-            cards.
+            The boundary is enforced by CI. Delete{" "}
+            <code className="border border-ink/15 bg-paper px-1.5 py-0.5 font-mono text-[12px] text-crimson">
+              /ee
+            </code>{" "}
+            and the app still builds and still drafts petitions — it just doesn't send emails or
+            charge cards.
           </p>
         </div>
       </section>
 
       {/* Self-host quickstart */}
-      <section className="border-b border-ink/10 bg-paper py-24 md:py-32">
+      <section className="border-b border-ink/10 bg-paper py-20 md:py-24">
         <div className="mx-auto max-w-[1100px] px-6 md:px-10">
-          <div className="grid gap-16 lg:grid-cols-[1fr_1.15fr] lg:gap-24">
+          <div className="grid gap-14 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.32em] text-navy">
-                Self-host
-              </div>
-              <h2 className="mt-4 font-serif text-[36px] leading-tight text-ink md:text-[48px]">
-                Running your own copy takes about ten minutes.
+              <SectionTag color="navy">Self-host</SectionTag>
+              <h2 className="mt-4 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+                Your own copy in{" "}
+                <span className="italic text-crimson">ten minutes.</span>
               </h2>
-              <p className="mt-6 text-[17px] leading-relaxed text-ink/70">
-                Supabase for storage. Bun for the dev server. Your own Anthropic key. That's the
-                whole stack.
+              <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
+                Supabase for storage. Bun for the dev server. Your own Anthropic key. That's the whole
+                stack.
               </p>
               <ul className="mt-8 space-y-4 text-[15px] text-ink/80">
                 <li className="flex items-start gap-3">
@@ -237,16 +275,11 @@ function OpenSourcePage() {
                 </li>
                 <li className="flex items-start gap-3">
                   <GitBranch className="mt-0.5 h-5 w-5 shrink-0 text-crimson" strokeWidth={1.5} />
-                  <span>
-                    Two-way sync with GitHub — edit locally, ship from Actions, or the other way
-                    around.
-                  </span>
+                  <span>Two-way sync with GitHub — edit locally, ship from Actions, or both.</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Scale className="mt-0.5 h-5 w-5 shrink-0 text-crimson" strokeWidth={1.5} />
-                  <span>
-                    BUSL 1.1 converts to Apache 2.0 after four years. No lock-in on old code.
-                  </span>
+                  <span>BUSL 1.1 converts to Apache 2.0 after four years. No lock-in.</span>
                 </li>
               </ul>
             </div>
@@ -277,7 +310,7 @@ function OpenSourcePage() {
             <Button
               asChild
               variant="outline"
-              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[10px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
+              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
             >
               <a
                 href={`${GITHUB_URL}/blob/main/docs/self-host.md`}
@@ -291,7 +324,7 @@ function OpenSourcePage() {
             <Button
               asChild
               variant="outline"
-              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[10px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
+              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
             >
               <a href={`${GITHUB_URL}/blob/main/docs/byok.md`} target="_blank" rel="noreferrer">
                 BYOK setup
@@ -301,7 +334,7 @@ function OpenSourcePage() {
             <Button
               asChild
               variant="outline"
-              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[10px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
+              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
             >
               <a
                 href={`${GITHUB_URL}/blob/main/docs/architecture.md`}
@@ -317,20 +350,21 @@ function OpenSourcePage() {
       </section>
 
       {/* Instruct your coding agent */}
-      <section className="border-b border-ink/10 bg-ink py-24 text-paper md:py-32">
+      <section className="relative overflow-hidden border-b border-ink/10 bg-navy py-20 text-paper md:py-24">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-crimson via-paper to-crimson" />
         <div className="mx-auto max-w-[1100px] px-6 md:px-10">
           <div className="grid gap-14 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.32em] text-crimson">
+              <SectionTag color="gold" onDark>
                 Skip the reading
-              </div>
-              <h2 className="mt-4 font-serif text-[36px] leading-tight md:text-[52px]">
-                Instruct your coding agent to do it for you.
+              </SectionTag>
+              <h2 className="mt-5 font-serif text-3xl leading-[1.05] sm:text-4xl md:text-5xl">
+                Let your coding agent{" "}
+                <span className="italic text-gold">do the setup.</span>
               </h2>
-              <p className="mt-6 text-[17px] leading-relaxed text-paper/70">
-                Paste this into Cursor, Claude Code, Codex, Windsurf, or any
-                shell-capable agent. It installs, wires Supabase, asks for your
-                keys, and boots the dev server.
+              <p className="mt-5 text-[15px] leading-relaxed text-paper/70 md:text-lg">
+                Paste this into Cursor, Claude Code, Codex, or any shell-capable agent. It installs,
+                wires Supabase, asks for your keys, and boots the dev server.
               </p>
 
               <div className="mt-8">
@@ -360,20 +394,18 @@ function OpenSourcePage() {
                     </li>
                   ))}
                 </ul>
-
               </div>
 
               <ul className="mt-8 space-y-3 text-[14px] text-paper/70">
                 <li className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-crimson" strokeWidth={3} />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold" strokeWidth={3} />
                   <span>Stops for your API key — nothing is auto-committed.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-crimson" strokeWidth={3} />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold" strokeWidth={3} />
                   <span>Leaves you with a running dev server, ready to draft.</span>
                 </li>
               </ul>
-
             </div>
 
             <AgentPromptCard />
@@ -382,23 +414,24 @@ function OpenSourcePage() {
       </section>
 
       {/* Hosted vs self-hosted */}
-      <section className="border-b border-ink/10 bg-linen py-24 md:py-32">
+      <section className="border-b border-ink/10 bg-parchment py-20 md:py-24">
         <div className="mx-auto max-w-[1100px] px-6 md:px-10">
           <div className="max-w-[720px]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.32em] text-navy">
-              Two ways to use it
-            </div>
-            <h2 className="mt-4 font-serif text-[36px] leading-tight text-ink md:text-[52px]">
-              Run it yourself, or let us.
+            <SectionTag color="crimson">Two ways to use it</SectionTag>
+            <h2 className="mt-4 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+              Run it yourself, <span className="italic text-crimson">or let us.</span>
             </h2>
+            <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
+              Same codebase either way. The hosted version funds the open one.
+            </p>
           </div>
 
-          <div className="mt-14 grid gap-8 md:grid-cols-2">
+          <div className="mt-12 grid gap-8 md:grid-cols-2">
             <PlanCard
               tag="Self-hosted · free"
               title="You run it"
               price="$0 + your Anthropic bill"
-              body="Everything in the open repo. Your infra, your key, your data. Support is community-only."
+              body="Everything in the open repo. Your infra, your key, your data. Community support."
               items={[
                 "Full drafting workspace",
                 "Bring your own Anthropic API key",
@@ -412,12 +445,12 @@ function OpenSourcePage() {
               tag="Hosted · $249 / case"
               title="We run it"
               price="Flat, per petition"
-              body="Managed Anthropic billing, deliverability, human support. The proceeds fund the open codebase."
+              body="Managed billing, human support, and a free strategy call before you start."
               items={[
                 "No key, no infra, no setup",
+                "Free strategy call to pick your route",
                 "Human support during your filing",
-                "Deliverability + tracked case comms",
-                "Find a partner law firm at a discounted rate",
+                "Partner attorney review at a discounted rate",
                 "Same open codebase underneath",
               ]}
               cta={{ label: "Start a case", href: "/", external: false }}
@@ -428,38 +461,33 @@ function OpenSourcePage() {
       </section>
 
       {/* Trust / security */}
-      <section className="border-b border-ink/10 bg-paper py-24 md:py-32">
+      <section className="border-b border-ink/10 bg-paper py-20 md:py-24">
         <div className="mx-auto max-w-[900px] px-6 text-center md:px-10">
-          <div className="text-[10px] font-bold uppercase tracking-[0.32em] text-navy">
-            Data & security
+          <div className="flex justify-center">
+            <SectionTag color="navy">Data &amp; security</SectionTag>
           </div>
-          <h2 className="mt-4 font-serif text-[36px] leading-tight text-ink md:text-[48px]">
-            Your case belongs to you.
+          <h2 className="mt-5 font-serif text-3xl leading-[1.05] text-ink sm:text-4xl md:text-5xl">
+            Your case belongs <span className="italic text-crimson">to you.</span>
           </h2>
-          <p className="mt-6 text-[17px] leading-relaxed text-ink/70">
-            Self-hosted: your prompts hit Anthropic directly with your key. Nothing routes through
-            our servers. Hosted: BYOK keys are encrypted at rest with AES-256-GCM before they touch
-            the database; the encryption key never leaves the server runtime; source is public so
-            you can verify.
+          <p className="mt-5 text-[15px] leading-relaxed text-ink/70 md:text-lg">
+            Self-hosted, your prompts hit Anthropic directly with your key — nothing routes through
+            us. Hosted, BYOK keys are encrypted at rest with AES-256-GCM before they touch the
+            database, and the source is public so you can verify it.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Button
               asChild
               variant="outline"
-              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[10px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
+              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
             >
               <Link to="/privacy">Privacy policy</Link>
             </Button>
             <Button
               asChild
               variant="outline"
-              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[10px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
+              className="rounded-none border-2 border-ink/20 bg-transparent px-5 py-5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink shadow-none hover:border-ink hover:bg-transparent hover:text-ink"
             >
-              <a
-                href={`${GITHUB_URL}/blob/main/SECURITY.md`}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href={`${GITHUB_URL}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">
                 Security policy
                 <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
               </a>

@@ -351,6 +351,23 @@ export const TOOLS = [
     },
   },
   {
+    name: "view_exhibit_pages",
+    description:
+      "Look at specific pages of a PDF exhibit as the actual document (layout, stamps, signatures, seals, tables, handwriting) instead of extracted text. Use when read_exhibit returns little or garbled text, or when the visual form of the page matters. Max 10 pages per call — expensive, so only request the pages you need.",
+    input_schema: {
+      type: "object",
+      properties: {
+        label: { type: "string", description: "The ex## label of the exhibit." },
+        pages: {
+          type: "array",
+          items: { type: "integer" },
+          description: "1-indexed page numbers, max 10.",
+        },
+      },
+      required: ["label", "pages"],
+    },
+  },
+  {
     name: "read_exhibit_pdf",
     description: "DEPRECATED alias for read_exhibit. Prefer read_exhibit.",
     input_schema: {
@@ -363,6 +380,7 @@ export const TOOLS = [
       required: ["label"],
     },
   },
+
   {
     name: "search_exhibits",
     description:
@@ -1275,10 +1293,12 @@ export async function runTool(
         if (!ex) return { content: `No exhibit with label '${input.label}'.`, is_error: true };
         const { data: cached } = await supabase
           .from("exhibit_cache")
-          .select("extracted_text")
+          .select("extracted_text, extraction_source")
           .eq("exhibit_id", ex.id)
           .maybeSingle();
         let text = cached?.extracted_text ?? null;
+        let source: string | null = (cached as any)?.extraction_source ?? null;
+        const extractionWarnings: string[] = [];
         if (!text && ex.storage_path) {
           const { data: file, error: dErr } = await supabase.storage
             .from("exhibits")
@@ -1286,14 +1306,19 @@ export async function runTool(
           if (dErr) throw dErr;
           const buf = new Uint8Array(await file.arrayBuffer());
           const mime = (ex as any).mime_type ?? "application/pdf";
-          const out = await extractAttachmentText(buf, mime);
+          const { readDocument } = await import("./document-read.server");
+          const out = await readDocument({ projectId, bytes: buf, mime });
           text = out.text;
+          source = out.source;
+          extractionWarnings.push(...out.warnings);
           await supabase.from("exhibit_cache").upsert({
             exhibit_id: ex.id,
             extracted_text: text,
+            extraction_source: out.source,
             updated_at: new Date().toISOString(),
-          });
+          } as any);
         }
+
         const full = text ?? "";
         const offset = Math.max(0, input.offset ?? 0);
         const length = Math.max(1, Math.min(input.length ?? 8000, 20000));
@@ -1310,9 +1335,61 @@ export async function runTool(
             length: chunk.length,
             next_offset: nextOffset < full.length ? nextOffset : null,
             text: chunk,
+            extraction_source: source ?? undefined,
+            extraction_note:
+              source === "native"
+                ? "This text was transcribed from page images by AI (the file had no text layer). Treat exact quotes, numbers and names as approximate; use view_exhibit_pages to confirm anything load-bearing."
+                : source === "none"
+                  ? "No text could be extracted. Use view_exhibit_pages to look at the pages directly."
+                  : undefined,
+            warnings: extractionWarnings.length ? extractionWarnings : undefined,
           }),
         };
       }
+
+      case "view_exhibit_pages": {
+        const { data: ex, error } = await supabase
+          .from("exhibits")
+          .select("id, label, title, storage_path, mime_type, page_count")
+          .eq("project_id", projectId)
+          .eq("label", input.label)
+          .maybeSingle();
+        if (error) throw error;
+        if (!ex) return { content: `No exhibit with label '${input.label}'.`, is_error: true };
+        const mime = (ex as any).mime_type ?? "application/pdf";
+        if (mime !== "application/pdf")
+          return {
+            content: `view_exhibit_pages only works on PDF exhibits; '${input.label}' is ${mime}. Use read_exhibit.`,
+            is_error: true,
+          };
+        const pages: number[] = Array.isArray(input.pages)
+          ? input.pages.map((p: unknown) => Number(p)).filter((p: number) => Number.isInteger(p) && p > 0)
+          : [];
+        if (!pages.length)
+          return { content: "pages must be a non-empty array of page numbers.", is_error: true };
+        if (!(ex as any).storage_path)
+          return { content: `Exhibit '${input.label}' has no stored file.`, is_error: true };
+        const { data: file, error: dErr } = await supabase.storage
+          .from("exhibits")
+          .download((ex as any).storage_path);
+        if (dErr) throw dErr;
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const { readPagesVisually } = await import("./document-read.server");
+        const wanted = pages.slice(0, 10);
+        const view = await readPagesVisually({ projectId, bytes: buf, pages: wanted });
+        return {
+          content: JSON.stringify({
+            label: ex.label,
+            title: (ex as any).title,
+            page_count: (ex as any).page_count,
+            pages_viewed: wanted,
+            truncated: pages.length > wanted.length ? "only the first 10 pages were viewed" : undefined,
+            view: view || "[no description returned]",
+          }),
+        };
+      }
+
+
 
       case "search_exhibits": {
         const [{ data: exhibits, error: exErr }] = await Promise.all([

@@ -32,7 +32,8 @@ CREATE TABLE public.document_requests (
 CREATE TABLE public.exhibit_cache (
   exhibit_id uuid NOT NULL,
   extracted_text text,
-  updated_at timestamp with time zone DEFAULT now() NOT NULL
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  extraction_source text
 );
 
 CREATE TABLE public.exhibits (
@@ -127,7 +128,7 @@ CREATE TABLE public.project_billing (
   amount_cents integer,
   currency text DEFAULT 'usd'::text NOT NULL,
   paid_at timestamp with time zone,
-  token_budget bigint DEFAULT 10000000 NOT NULL,
+  token_budget bigint DEFAULT 30000000 NOT NULL,
   tokens_used bigint DEFAULT 0 NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   updated_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -215,6 +216,7 @@ CREATE TABLE public.uploads (
   title text NOT NULL,
   storage_path text,
   extracted_text text,
+  extraction_source text,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   mime_type text DEFAULT 'application/octet-stream'::text NOT NULL,
   size_bytes integer,

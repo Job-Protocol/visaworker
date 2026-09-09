@@ -93,9 +93,13 @@ function PetitionWorkspace() {
   const search = Route.useSearch();
   const router = useRouter();
   const qc = useQueryClient();
-  const [pane, setPane] = useState<Pane>("strategy");
+  // The shared demo case lands on the built PDF: seeing the finished petition
+  // is the fastest way to understand the product.
+  const isDemo = id === DEMO_PROJECT_ID;
+  const [pane, setPane] = useState<Pane>(isDemo ? "preview" : "strategy");
   const [paneOpen, setPaneOpen] = useState(true);
-  const [mobileTab, setMobileTab] = useState<MobileTab>("chat");
+  const [mobileTab, setMobileTab] = useState<MobileTab>(isDemo ? "preview" : "chat");
+
   // Close side panes on first load when intake isn't complete — new cases start
   // with just the intake form + chat visible, uncluttered by the workspace tabs.
   const [paneAutoAdjusted, setPaneAutoAdjusted] = useState(false);
@@ -121,9 +125,10 @@ function PetitionWorkspace() {
   useEffect(() => {
     if (paneAutoAdjusted || !project) return;
     const intakeDone = !!(project.profile_data as { intake_completed_at?: string } | null)?.intake_completed_at;
-    if (!intakeDone) setPaneOpen(false);
+    if (!intakeDone && !isDemo) setPaneOpen(false);
     setPaneAutoAdjusted(true);
-  }, [project, paneAutoAdjusted]);
+  }, [project, paneAutoAdjusted, isDemo]);
+
 
   // Chat markdown emits this when the user clicks a pane keyword (e.g. **Strategy**).
   useEffect(() => {
@@ -172,7 +177,6 @@ function PetitionWorkspace() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [paneOpen, mobileTab]);
 
-  const isDemo = id === DEMO_PROJECT_ID;
   const { data: billing } = useProjectBilling(id);
   const isFree = billing?.status === "free";
 

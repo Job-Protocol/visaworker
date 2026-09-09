@@ -8,7 +8,7 @@ import { Check, Copy } from "lucide-react";
 // visaworker.ai aesthetic (serif headings, restrained rules, mono code).
 export function ChatMarkdown({ children }: { children: string }) {
   return (
-    <div className="chat-md text-[13.5px] leading-relaxed text-foreground">
+    <div className="chat-md min-w-0 max-w-full overflow-hidden break-words text-[13.5px] leading-relaxed text-foreground [overflow-wrap:anywhere]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         urlTransform={(url) => (url?.startsWith("vw:") ? url : defaultUrlTransform(url ?? ""))}
@@ -69,7 +69,7 @@ export function ChatMarkdown({ children }: { children: string }) {
                 {...props}
                 target="_blank"
                 rel="noreferrer"
-                className="text-crimson underline decoration-navy/60 underline-offset-2 hover:decoration-crimson"
+                className="text-crimson underline decoration-navy/60 underline-offset-2 [overflow-wrap:anywhere] hover:decoration-crimson"
               >
                 {children}
               </a>
@@ -85,7 +85,7 @@ export function ChatMarkdown({ children }: { children: string }) {
             if (inline) {
               return (
                 <code
-                  className="rounded border border-border bg-parchment/60 px-1 py-[1px] font-mono text-[12px] text-navy"
+                  className="rounded border border-border bg-parchment/60 px-1 py-[1px] font-mono text-[12px] text-navy [overflow-wrap:anywhere]"
                   {...rest}
                 >
                   {children}

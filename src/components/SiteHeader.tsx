@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { SealMark } from "@/components/SealMark";
 import { GitHubStarInline } from "@/components/GitHubStarButton";
 
-type CurrentPage = "home" | "open-source" | "for-lawyers" | "find-a-lawyer" | null;
+type CurrentPage = "home" | "open-source" | "for-lawyers" | "for-companies" | "find-a-lawyer" | "blog" | null;
 
 interface SiteHeaderProps {
   current?: CurrentPage;
@@ -106,14 +106,17 @@ export function SiteHeader({ current = null, cta = DEFAULT_CTA }: SiteHeaderProp
               <Link to="/" hash="how" className={`nav-link transition-colors ${primaryActive(null)}`}>
                 Process
               </Link>
-              <Link to="/" hash="what" className={`nav-link transition-colors ${primaryActive(null)}`}>
-                Output
-              </Link>
               <Link to="/" hash="pricing" className={`nav-link transition-colors ${primaryActive(null)}`}>
                 Pricing
               </Link>
               <Link to="/find-a-lawyer" className={`nav-link transition-colors ${primaryActive("find-a-lawyer")}`}>
                 Find a lawyer
+              </Link>
+              <Link to="/for-companies" className={`nav-link transition-colors ${primaryActive("for-companies")}`}>
+                Companies
+              </Link>
+              <Link to="/blog" className={`nav-link transition-colors ${primaryActive("blog")}`}>
+                Blog
               </Link>
             </nav>
           </div>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { goToCheckout } from "@/lib/go-to-checkout";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
@@ -51,7 +52,7 @@ function AccountPage() {
           <>
             <ProfileSection email={data.email} bypass={data.profile.bypass_billing} />
             <AccountReferralCallout />
-            <CasesSection projects={data.projects ?? []} />
+            <CasesSection projects={data.projects ?? []} bypass={data.profile.bypass_billing} />
             <LawyerIntroSection projects={data.projects ?? []} />
             <HistorySection events={data.events ?? []} projects={data.projects ?? []} />
           </>
@@ -93,7 +94,7 @@ type ProjectRow = {
   } | null;
 };
 
-function CasesSection({ projects }: { projects: ProjectRow[] }) {
+function CasesSection({ projects, bypass }: { projects: ProjectRow[]; bypass: boolean }) {
   return (
     <section className="border border-border bg-card p-6">
       <h2 className="mb-4 font-serif text-2xl text-navy">Cases</h2>
@@ -102,7 +103,7 @@ function CasesSection({ projects }: { projects: ProjectRow[] }) {
       ) : (
         <div className="space-y-3">
           {projects.map((p) => (
-            <CaseRow key={p.id} project={p} />
+            <CaseRow key={p.id} project={p} bypass={bypass} />
           ))}
         </div>
       )}
@@ -110,7 +111,7 @@ function CasesSection({ projects }: { projects: ProjectRow[] }) {
   );
 }
 
-function CaseRow({ project }: { project: ProjectRow }) {
+function CaseRow({ project, bypass }: { project: ProjectRow; bypass: boolean }) {
   const b = project.project_billing;
   const budget = Number(b?.token_budget ?? DEFAULT_CASE_TOKEN_BUDGET);
   const used = Number(b?.tokens_used ?? 0);
@@ -121,9 +122,9 @@ function CaseRow({ project }: { project: ProjectRow }) {
   const topup = useServerFn(createTopupCheckout);
   const unlock = useServerFn(unlockCaseCheckout);
   const topupMut = useMutation({
-    mutationFn: () => {
+    mutationFn: (forcePay?: boolean) => {
       track("topup_started", { project_id: project.id });
-      return topup({ data: { project_id: project.id } });
+      return topup({ data: { project_id: project.id, force_pay: !!forcePay } });
     },
     onSuccess: (res) => {
       if ("bypass" in res && res.bypass) {
@@ -131,22 +132,23 @@ function CaseRow({ project }: { project: ProjectRow }) {
         toast.success("Top-up applied (bypass)");
         return;
       }
-      if ("url" in res && res.url) window.location.href = res.url;
+      if ("url" in res && res.url) goToCheckout(res.url);
     },
     onError: (e: Error) => toast.error(e.message),
   });
   const unlockMut = useMutation({
-    mutationFn: () => {
+    mutationFn: (forcePay?: boolean) => {
       track("checkout_started", { kind: "unlock", project_id: project.id });
-      return unlock({ data: { project_id: project.id } });
+      return unlock({ data: { project_id: project.id, force_pay: !!forcePay } });
     },
+
     onSuccess: (res) => {
       if ("bypass" in res && res.bypass) {
         track("checkout_completed", { kind: "unlock", project_id: project.id, source: "bypass" });
         toast.success("Case unlocked (bypass)");
         return;
       }
-      if ("url" in res && res.url) window.location.href = res.url;
+      if ("url" in res && res.url) goToCheckout(res.url);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -184,25 +186,38 @@ function CaseRow({ project }: { project: ProjectRow }) {
           </span>
         </div>
       </Link>
-      {isFree ? (
-        <Button
-          size="sm"
-          onClick={() => unlockMut.mutate()}
-          disabled={unlockMut.isPending}
-          className="bg-navy text-paper hover:bg-navy-deep"
-        >
-          {unlockMut.isPending ? "…" : `Subscribe — $${(CASE_PRICE_CENTS / 100).toFixed(0)}`}
-        </Button>
-      ) : status !== "refunded" && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => topupMut.mutate()}
-          disabled={topupMut.isPending}
-        >
-          {topupMut.isPending ? "…" : `Top up +${(TOPUP_TOKEN_AMOUNT / 1_000_000).toFixed(0)}M ($${(TOPUP_PRICE_CENTS / 100).toFixed(0)})`}
-        </Button>
-      )}
+      <div className="flex flex-col items-stretch gap-2 sm:items-end">
+        {isFree ? (
+          <Button
+            size="sm"
+            onClick={() => unlockMut.mutate(false)}
+            disabled={unlockMut.isPending}
+            className="bg-navy text-paper hover:bg-navy-deep"
+          >
+            {unlockMut.isPending ? "…" : `Subscribe — $${(CASE_PRICE_CENTS / 100).toFixed(0)}`}
+          </Button>
+        ) : status !== "refunded" && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => topupMut.mutate(false)}
+            disabled={topupMut.isPending}
+          >
+            {topupMut.isPending ? "…" : `Top up +${(TOPUP_TOKEN_AMOUNT / 1_000_000).toFixed(0)}M ($${(TOPUP_PRICE_CENTS / 100).toFixed(0)})`}
+          </Button>
+        )}
+        {bypass && status !== "refunded" && (
+          <button
+            type="button"
+            onClick={() => (isFree || status === "bypass" ? unlockMut.mutate(true) : topupMut.mutate(true))}
+            disabled={unlockMut.isPending || topupMut.isPending}
+            className="text-xs text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-navy"
+          >
+            Pay with card instead
+          </button>
+        )}
+      </div>
+
     </div>
   );
 }

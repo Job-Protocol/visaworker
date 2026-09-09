@@ -2,6 +2,61 @@
 // the request_compile "pause" branch.
 import Anthropic from "@anthropic-ai/sdk";
 import { TOOLS, SYSTEM_PROMPT, runTool, MUTATING_TOOL_NAMES, type SB } from "./agent-tools.server";
+import { recordModelUsage } from "./ai-client.server";
+import {
+  compactMessages,
+  isPromptTooLongError,
+  AGGRESSIVE_TOKEN_CEILING,
+  CONTEXT_OVERFLOW_ERROR,
+} from "./context-compaction.server";
+
+// ── Prompt caching ────────────────────────────────────────────────────────
+// A case re-sends the same system prompt, tool schemas and thread history on
+// every step of the tool loop. Without cache breakpoints all of it is paid at
+// full price each time, which is what burned 50M tokens on a single petition
+// in three days. The cache key is this project's own prompt prefix — nothing is
+// shared between customers.
+//
+// Anthropic caches the prefix tools → system → messages, so we mark:
+//   1. the system prompt (stable for the whole case)
+//   2. the tail of the thread, rolling forward each step
+const CACHE: { type: "ephemeral" } = { type: "ephemeral" };
+
+const CACHED_SYSTEM = [
+  { type: "text" as const, text: SYSTEM_PROMPT, cache_control: CACHE },
+] as unknown as Anthropic.MessageCreateParams["system"];
+
+function agentTools(): Anthropic.Tool[] {
+  const tools = [
+    ...(TOOLS as unknown as Anthropic.Tool[]),
+    { type: "web_search_20250305" as any, name: "web_search", max_uses: 5 } as unknown as Anthropic.Tool,
+  ];
+  // Breakpoint on the last tool schema caches the whole tool block.
+  const last = tools[tools.length - 1];
+  if (last) tools[tools.length - 1] = { ...(last as any), cache_control: CACHE };
+  return tools;
+}
+
+// Mark the two most recent message boundaries so the long, stable head of the
+// thread is read from cache while the newest turns keep extending it.
+function withCacheBreakpoints(msgs: Anthropic.MessageParam[]): Anthropic.MessageParam[] {
+  const out = msgs.map((m) => ({ ...m }));
+  const marks = [out.length - 1, out.length - 3].filter((i) => i >= 0);
+  for (const i of marks) {
+    const m = out[i]!;
+    const blocks = Array.isArray(m.content)
+      ? (m.content as any[]).map((b) => (typeof b === "string" ? { type: "text", text: b } : { ...b }))
+      : [{ type: "text", text: String(m.content ?? "") }];
+    const last = blocks[blocks.length - 1];
+    // Thinking / redacted blocks can't carry cache_control.
+    if (!last || last.type === "thinking" || last.type === "redacted_thinking") continue;
+    blocks[blocks.length - 1] = { ...last, cache_control: CACHE };
+    out[i] = { ...m, content: blocks as any };
+  }
+  return out;
+}
+
+
 
 const MAX_AUTO_COMPILES = 5;
 
@@ -95,6 +150,28 @@ function toAnthropicMessages(thread: Msg[]): Anthropic.MessageParam[] {
   }
   return out;
 }
+
+// Assemble the request messages for one model call, compacted to fit the
+// context window. Runs inside the step loop (not once per turn) because tool
+// results grow the thread mid-turn.
+async function buildRequestMessages(
+  supabase: SB,
+  projectId: string,
+  opts: { aggressive?: boolean } = {},
+): Promise<Anthropic.MessageParam[]> {
+  const thread = await loadThread(supabase, projectId);
+  const result = compactMessages(toAnthropicMessages(thread), {
+    ...(opts.aggressive ? { ceiling: AGGRESSIVE_TOKEN_CEILING } : {}),
+  });
+  if (result.compacted) {
+    console.warn(
+      `[context] compacted thread for project ${projectId}: ~${result.estimatedTokens} tokens, ${result.droppedMessages} messages dropped${opts.aggressive ? " (aggressive retry)" : ""}`,
+    );
+  }
+  return result.messages;
+}
+
+
 
 async function appendMessage(supabase: SB, projectId: string, row: Msg) {
   const { error } = await supabase.from("messages").insert({
@@ -197,39 +274,40 @@ export async function continueTurn(supabase: SB, projectId: string): Promise<Tur
       return { kind: "error", error: budget.reason === "free_messages" ? "free_message_limit" : "budget_exhausted" };
     }
 
-    const thread = await loadThread(supabase, projectId);
-    const messages = toAnthropicMessages(thread);
+    const messages = await buildRequestMessages(supabase, projectId);
+
+    const callModel = (msgs: Anthropic.MessageParam[]) =>
+      anthropic.messages.create({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system: CACHED_SYSTEM,
+        tools: agentTools(),
+        messages: withCacheBreakpoints(msgs),
+      });
 
     let response: Anthropic.Message;
     try {
-      response = await anthropic.messages.create({
-        model: MODEL,
-        max_tokens: MAX_TOKENS,
-        system: SYSTEM_PROMPT,
-        tools: [
-          ...(TOOLS as unknown as Anthropic.Tool[]),
-          { type: "web_search_20250305" as any, name: "web_search", max_uses: 5 } as unknown as Anthropic.Tool,
-        ],
-        messages,
-      });
+      response = await callModel(messages);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      return { kind: "error", error: msg };
-    }
-
-    if (aiMode !== "byok") {
-      try {
-        const u: any = (response as any).usage ?? {};
-        const inTok = Number(u.input_tokens ?? 0) + Number(u.cache_read_input_tokens ?? 0) + Number(u.cache_creation_input_tokens ?? 0);
-        const outTok = Number(u.output_tokens ?? 0);
-        if (inTok > 0 || outTok > 0) {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          await supabaseAdmin.rpc("consume_case_tokens", { _project_id: projectId, _in: inTok, _out: outTok });
+      if (isPromptTooLongError(e)) {
+        // Our estimate undershot the real token count — retry once with a much
+        // tighter budget instead of bricking the case.
+        try {
+          response = await callModel(
+            await buildRequestMessages(supabase, projectId, { aggressive: true }),
+          );
+        } catch (e2) {
+          console.error("[context] aggressive compaction still too long", e2);
+          return { kind: "error", error: CONTEXT_OVERFLOW_ERROR };
         }
-      } catch (e) {
-        console.warn("token metering failed", e);
+      } else {
+        const msg = e instanceof Error ? e.message : String(e);
+        return { kind: "error", error: msg };
       }
     }
+
+    await recordModelUsage(projectId, (response as any).usage, aiMode, "agent-turn");
+
 
     await appendMessage(supabase, projectId, { role: "assistant", content: response.content });
 
@@ -423,24 +501,20 @@ export async function continueTurnStream(
     const budget = await checkBudget(supabase, projectId);
     if (budget && budget.exhausted) { emit({ type: "error", error: budget.reason === "free_messages" ? "free_message_limit" : "budget_exhausted" }); return; }
 
-    const thread = await loadThread(supabase, projectId);
-    const messages = toAnthropicMessages(thread);
+    const messages = await buildRequestMessages(supabase, projectId);
 
     emit({ type: "step_start", step });
 
-    let response: Anthropic.Message;
-    try {
+    const runStream = async (msgs: Anthropic.MessageParam[]) => {
       const stream = anthropic.messages.stream(
         {
           model: MODEL,
           max_tokens: MAX_TOKENS,
-          system: SYSTEM_PROMPT,
-          tools: [
-            ...(TOOLS as unknown as Anthropic.Tool[]),
-            { type: "web_search_20250305" as any, name: "web_search", max_uses: 5 } as unknown as Anthropic.Tool,
-          ],
-          messages,
+          system: CACHED_SYSTEM,
+          tools: agentTools(),
+          messages: withCacheBreakpoints(msgs),
         },
+
         { signal },
       );
 
@@ -454,29 +528,40 @@ export async function continueTurnStream(
         }
       }
 
-      if (signal.aborted) { emit({ type: "cancelled" }); return; }
-      response = await stream.finalMessage();
+      if (signal.aborted) return null;
+      return await stream.finalMessage();
+    };
+
+    let response: Anthropic.Message;
+    try {
+      const first = await runStream(messages);
+      if (!first) { emit({ type: "cancelled" }); return; }
+      response = first;
     } catch (e) {
       if (signal.aborted) { emit({ type: "cancelled" }); return; }
-      const msg = e instanceof Error ? e.message : String(e);
-      emit({ type: "error", error: msg });
-      return;
-    }
-
-    // Meter tokens
-    if (aiMode !== "byok") {
-      try {
-        const u: any = (response as any).usage ?? {};
-        const inTok = Number(u.input_tokens ?? 0) + Number(u.cache_read_input_tokens ?? 0) + Number(u.cache_creation_input_tokens ?? 0);
-        const outTok = Number(u.output_tokens ?? 0);
-        if (inTok > 0 || outTok > 0) {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          await supabaseAdmin.rpc("consume_case_tokens", { _project_id: projectId, _in: inTok, _out: outTok });
+      if (isPromptTooLongError(e)) {
+        try {
+          const retry = await runStream(
+            await buildRequestMessages(supabase, projectId, { aggressive: true }),
+          );
+          if (!retry) { emit({ type: "cancelled" }); return; }
+          response = retry;
+        } catch (e2) {
+          if (signal.aborted) { emit({ type: "cancelled" }); return; }
+          console.error("[context] aggressive compaction still too long", e2);
+          emit({ type: "error", error: CONTEXT_OVERFLOW_ERROR });
+          return;
         }
-      } catch (e) {
-        console.warn("token metering failed", e);
+      } else {
+        const msg = e instanceof Error ? e.message : String(e);
+        emit({ type: "error", error: msg });
+        return;
       }
     }
+
+    // Meter tokens (cache reads weighted at their real cost)
+    await recordModelUsage(projectId, (response as any).usage, aiMode, "agent-turn-stream");
+
 
     await appendMessage(supabase, projectId, { role: "assistant", content: response.content });
     emit({ type: "assistant_saved" });

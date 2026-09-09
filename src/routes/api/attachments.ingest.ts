@@ -53,7 +53,7 @@ export const Route = createFileRoute("/api/attachments/ingest")({
             .maybeSingle();
           if (!p) return json({ error: "Project not found" }, 404);
 
-          const { detectMime, isSupportedMime, extractAttachmentText } = await import(
+          const { detectMime, isSupportedMime } = await import(
             "@/lib/attachments-extract.server"
           );
           const mime = detectMime(file.name, file.type);
@@ -63,10 +63,12 @@ export const Route = createFileRoute("/api/attachments/ingest")({
           const bytes = new Uint8Array(await file.arrayBuffer());
           const title = providedTitle ?? file.name.replace(/\.[^.]+$/, "");
 
-          // Some extractors (pdfjs, pdf-lib) transfer/detach the underlying
-          // ArrayBuffer. Give the extractor its own copy so `bytes` remains
-          // valid for the subsequent storage upload.
-          const extracted = await extractAttachmentText(bytes.slice(), mime);
+          // Parse first; fall back to a native (AI) read for scans and images.
+          // `readDocument` gives the extractor its own copy of the bytes, since
+          // some parsers detach the underlying ArrayBuffer.
+          const { readDocument } = await import("@/lib/document-read.server");
+          const extracted = await readDocument({ projectId, bytes, mime });
+
 
           if (target === "exhibit" && replaceExhibitId) {
             const { data: existingEx, error: exErr } = await supabase
@@ -121,8 +123,9 @@ export const Route = createFileRoute("/api/attachments/ingest")({
             await supabase.from("exhibit_cache").upsert({
               exhibit_id: row.id,
               extracted_text: extracted.text ?? "",
+              extraction_source: extracted.source,
               updated_at: new Date().toISOString(),
-            });
+            } as any);
 
             return json({
               ok: true,
@@ -131,7 +134,9 @@ export const Route = createFileRoute("/api/attachments/ingest")({
               previous_title: existingEx.title,
               exhibit: row,
               warnings: extracted.warnings,
+              extraction_source: extracted.source,
             });
+
           }
 
           if (target === "exhibit") {
@@ -170,9 +175,11 @@ export const Route = createFileRoute("/api/attachments/ingest")({
               await supabase.from("exhibit_cache").upsert({
                 exhibit_id: row.id,
                 extracted_text: extracted.text,
+                extraction_source: extracted.source,
                 updated_at: new Date().toISOString(),
-              });
+              } as any);
             }
+
 
             // Autonomously review + (when confident) trim the PDF to just the
             // relevant pages. Non-PDF exhibits skip this pass.
@@ -218,7 +225,9 @@ export const Route = createFileRoute("/api/attachments/ingest")({
               exhibit: row,
               review,
               warnings: extracted.warnings,
+              extraction_source: extracted.source,
             });
+
           }
 
 
@@ -240,6 +249,7 @@ export const Route = createFileRoute("/api/attachments/ingest")({
               mime_type: mime,
               size_bytes: file.size,
               extracted_text: extracted.text || null,
+              extraction_source: extracted.source,
               request_id: requestId,
               slot_key: slotKey,
             } as any)
@@ -253,7 +263,9 @@ export const Route = createFileRoute("/api/attachments/ingest")({
             upload: row,
             preview: extracted.text.slice(0, 1200),
             warnings: extracted.warnings,
+            extraction_source: extracted.source,
           });
+
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
           console.error("attachments.ingest error", e);
@@ -270,6 +282,9 @@ function extForMime(m: string): string {
     return ".docx";
   if (m === "text/markdown") return ".md";
   if (m === "text/plain") return ".txt";
+  if (m === "image/jpeg") return ".jpg";
+  if (m === "image/png") return ".png";
+  if (m === "image/webp") return ".webp";
   return "";
 }
 
@@ -279,8 +294,10 @@ function kindForMime(m: string): string {
     return "docx";
   if (m === "text/markdown") return "markdown";
   if (m === "text/plain") return "text";
+  if (m.startsWith("image/")) return "image";
   return "other";
 }
+
 
 function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);

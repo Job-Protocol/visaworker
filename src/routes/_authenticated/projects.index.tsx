@@ -1,21 +1,25 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { goToCheckout } from "@/lib/go-to-checkout";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
+import { JoinCompanyBox } from "@/components/JoinCompanyBox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { seedProjectSections } from "@/lib/templates.functions";
-import { createCaseCheckout, createFreeProject, getProjectBySessionId } from "@/ee";
+import { createCaseCheckout, createFreeProject, getMyOrg, getProjectBySessionId } from "@/ee";
 import { resolveReferralCode } from "@/ee";
 import { CASE_PRICE_CENTS, FREE_MESSAGE_LIMIT } from "@/ee";
 import { readRefCookie, REFERRAL_DISCOUNT_CENTS } from "@/ee";
 import { track } from "@/ee";
 import { fbTrack, getFbCookies } from "@/ee";
 import { getAttribution } from "@/lib/utm";
+import { readClaim, clearClaim } from "@/lib/pending-claim";
+import { claimStrategyCall, getStrategyCallClaim } from "@/lib/visa-matcher.functions";
 import { setByokKey as setByokKeyFn } from "@/lib/ai-config.functions";
 
 
@@ -45,6 +49,7 @@ function ProjectsIndex() {
   const qc = useQueryClient();
   const pollSession = useServerFn(getProjectBySessionId);
   const seed = useServerFn(seedProjectSections);
+  const applyClaim = useServerFn(claimStrategyCall);
 
   // Post-checkout polling: wait for webhook to create the project row.
   useEffect(() => {
@@ -65,6 +70,14 @@ function ProjectsIndex() {
         const res = await pollSession({ data: { session_id: sid } });
         if (res.ready && res.project_id) {
           try { await seed({ data: { projectId: res.project_id } }); } catch { /* non-fatal */ }
+          const claimTok = readClaim();
+          if (claimTok) {
+            try {
+              await applyClaim({ data: { token: claimTok, projectId: res.project_id } });
+              track("strategy_call_case_created", { paid: true });
+            } catch { /* non-fatal */ }
+            clearClaim();
+          }
           track("checkout_completed", { kind: "case", project_id: res.project_id });
           // Meta Pixel Purchase — client-side. Dedupes with the CAPI event
           // via eventID (both sides use `stripe_${session_id}`).
@@ -115,7 +128,10 @@ function ProjectsIndex() {
               assistant thread, kept private to your account.
             </p>
           </div>
-          <NewProjectButton />
+          <div className="flex flex-col items-end gap-3">
+            <NewProjectButton />
+            <JoinCompanyBox />
+          </div>
         </div>
 
         {!projects ? (
@@ -180,6 +196,45 @@ function NewProjectButton() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const seed = useServerFn(seedProjectSections);
+  const loadClaim = useServerFn(getStrategyCallClaim);
+  const applyClaim = useServerFn(claimStrategyCall);
+
+  // Someone who came from a strategy call: prefill everything the call learned
+  // and open the dialog straight away.
+  const claimTokenRef = useRef<string | null>(null);
+  const [claim, setClaim] = useState<{
+    field: string;
+    topRoute: string | null;
+    summary: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const token = readClaim();
+    if (!token) return;
+    loadClaim({ data: { token } })
+      .then((c) => {
+        if (!c) return clearClaim();
+        if (c.alreadyClaimed) return clearClaim();
+        claimTokenRef.current = token;
+        setClaim({ field: c.field, topRoute: c.topRoute, summary: c.summary });
+        if (c.name) setBeneficiary(c.name);
+        setVisaType(c.visaType);
+        setOpen(true);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const finalizeClaim = async (projectId: string) => {
+    const token = claimTokenRef.current;
+    if (!token) return;
+    try {
+      await applyClaim({ data: { token, projectId } });
+      track("strategy_call_case_created", { paid: false });
+    } catch { /* non-fatal */ }
+    clearClaim();
+    claimTokenRef.current = null;
+  };
 
   const startCheckout = useServerFn(createCaseCheckout);
   const startFree = useServerFn(createFreeProject);
@@ -212,6 +267,31 @@ function NewProjectButton() {
   const hasValidRef = !!refData?.valid;
   const priceCents = hasValidRef ? CASE_PRICE_CENTS - REFERRAL_DISCOUNT_CENTS : CASE_PRICE_CENTS;
 
+  // Admin/bypass accounts can opt into a real card payment (for testing Stripe).
+  const { data: bypassBilling } = useQuery({
+    queryKey: ["profile-bypass-billing"],
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("bypass_billing").maybeSingle();
+      return !!data?.bypass_billing;
+    },
+  });
+  const [forcePay, setForcePay] = useState(false);
+
+  // Company coverage: if they belong to a company with cases left, the case
+  // is covered — no card, no join code.
+  const loadMyOrg = useServerFn(getMyOrg);
+  const { data: myOrg } = useQuery({
+    queryKey: ["my-org-coverage"],
+    queryFn: () => loadMyOrg(),
+    staleTime: 60 * 1000,
+  });
+  const sponsoringOrg =
+    myOrg?.org && myOrg.org.isActive && myOrg.org.seatsUsed < myOrg.org.seatsPurchased
+      ? myOrg.org
+      : null;
+  const covered = !!sponsoringOrg && !forcePay;
+
+
   const create = useMutation({
     mutationFn: async () => {
       const ben = beneficiary.trim();
@@ -223,24 +303,33 @@ function NewProjectButton() {
           name: ben,
           visa_type: visaType,
           beneficiary_name: ben,
-          field: null,
+          field: claim?.field || null,
           ref_code: refCode,
           attribution,
+          force_pay: forcePay,
         },
       });
     },
+
     onSuccess: async (res) => {
       if ("bypass" in res && res.bypass) {
+        const sponsored = "sponsored" in res && res.sponsored;
         try { await seed({ data: { projectId: res.project_id } }); } catch { /* non-fatal */ }
-        track("project_created", { visa_type: visaType, source: "bypass" });
+        await finalizeClaim(res.project_id);
+        track("project_created", { visa_type: visaType, source: sponsored ? "org_seat" : "bypass" });
         qc.invalidateQueries({ queryKey: ["projects"] });
         setOpen(false);
-        toast.success("Petition created (bypass)");
+        toast.success(
+          sponsored
+            ? `${("org_name" in res && res.org_name) || "Your company"} is covering this case.`
+            : "Petition created (bypass)",
+        );
         navigate({ to: "/projects/$id", params: { id: res.project_id } });
         return;
       }
+
       if ("url" in res && res.url) {
-        window.location.href = res.url;
+        goToCheckout(res.url);
       }
     },
     onError: (e: Error) => toast.error(e.message),
@@ -254,13 +343,14 @@ function NewProjectButton() {
           name: ben,
           visa_type: visaType,
           beneficiary_name: ben,
-          field: null,
+          field: claim?.field || null,
           ref_code: refCode,
         },
       });
     },
     onSuccess: async (res) => {
       try { await seed({ data: { projectId: res.project_id } }); } catch { /* non-fatal */ }
+      await finalizeClaim(res.project_id);
       track("project_created", { visa_type: visaType, source: "free", ref_code_attached: !!refCode });
       fbTrack("Lead", { content_name: `Free case — ${visaType}` });
       qc.invalidateQueries({ queryKey: ["projects"] });
@@ -287,7 +377,7 @@ function NewProjectButton() {
           name: ben,
           visa_type: visaType,
           beneficiary_name: ben,
-          field: null,
+          field: claim?.field || null,
           ref_code: refCode,
         },
       });
@@ -295,6 +385,7 @@ function NewProjectButton() {
       //    billing to `bypass` so the case is fully unlocked.
       await saveByokKey({ data: { project_id: proj.project_id, api_key: byokKey.trim() } });
       try { await seed({ data: { projectId: proj.project_id } }); } catch { /* non-fatal */ }
+      await finalizeClaim(proj.project_id);
       return proj;
     },
     onSuccess: (res) => {
@@ -337,7 +428,7 @@ function NewProjectButton() {
       <DialogTrigger asChild>
         <Button>New petition</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-[38rem] sm:max-w-[38rem]">
         <DialogHeader>
           <DialogTitle>
             {step === "choose" ? "New petition" : "Bring your own Anthropic key"}
@@ -346,6 +437,17 @@ function NewProjectButton() {
 
         {step === "choose" && (
           <>
+            {claim && (
+              <div className="border border-navy/20 bg-parchment p-4">
+                <p className="eyebrow text-crimson">From your strategy call</p>
+                <p className="mt-1.5 text-sm text-navy">
+                  {claim.topRoute
+                    ? `We've set this up as your ${claim.topRoute} case.`
+                    : "We've carried over what you told us on the call."}{" "}
+                  {claim.summary}
+                </p>
+              </div>
+            )}
             <div className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="p-ben">Beneficiary name</Label>
@@ -381,24 +483,48 @@ function NewProjectButton() {
                     );
                   })}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  <strong>Start free</strong> — {FREE_MESSAGE_LIMIT}-message preview on us.{" "}
-                  <strong>Bring your own key</strong> — full workspace, you pay Anthropic directly (~$3–8/case).{" "}
-                  <strong>Pay &amp; unlock</strong> — ${(priceCents / 100).toFixed(0)}, we handle the AI
-                  {hasValidRef && (
-                    <>
-                      {" "}
-                      <span className="text-crimson">
-                        (referral: ${(REFERRAL_DISCOUNT_CENTS / 100).toFixed(0)} off ${(CASE_PRICE_CENTS / 100).toFixed(0)})
-                      </span>
-                    </>
-                  )}.
-                </p>
+                {covered ? (
+                  <p className="border border-navy/30 bg-navy/5 p-3 text-xs text-navy">
+                    <strong>{sponsoringOrg!.name}</strong> is covering your petition — no payment
+                    needed. {sponsoringOrg!.seatsPurchased - sponsoringOrg!.seatsUsed} of{" "}
+                    {sponsoringOrg!.seatsPurchased} cases left.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    <strong>Start free</strong> — {FREE_MESSAGE_LIMIT}-message preview on us.{" "}
+                    <strong>Bring your own key</strong> — full workspace, you pay Anthropic directly (~$3–8/case).{" "}
+                    <strong>Pay &amp; unlock</strong> — ${(priceCents / 100).toFixed(0)}, we handle the AI
+                    {hasValidRef && (
+                      <>
+                        {" "}
+                        <span className="text-crimson">
+                          (referral: ${(REFERRAL_DISCOUNT_CENTS / 100).toFixed(0)} off ${(CASE_PRICE_CENTS / 100).toFixed(0)})
+                        </span>
+                      </>
+                    )}.
+                  </p>
+                )}
               </div>
+
+              {bypassBilling && (
+                <label className="flex items-start gap-2 border border-navy/30 bg-navy/5 p-3 text-xs text-navy">
+                  <input
+                    type="checkbox"
+                    checked={forcePay}
+                    onChange={(e) => setForcePay(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    Pay with card instead of using my free admin access — sends me through the real
+                    checkout so I can test payments.
+                  </span>
+                </label>
+              )}
             </div>
-            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+
+            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
               <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-              {!hasFreeCase && (
+              {!hasFreeCase && !covered && (
                 <Button
                   variant="outline"
                   onClick={() => startFreeMut.mutate()}
@@ -407,7 +533,7 @@ function NewProjectButton() {
                   {startFreeMut.isPending ? "Starting…" : "Start free"}
                 </Button>
               )}
-              {!hasFreeCase && (
+              {!hasFreeCase && !covered && (
                 <Button
                   variant="outline"
                   onClick={() => setStep("byok")}
@@ -418,8 +544,15 @@ function NewProjectButton() {
                 </Button>
               )}
               <Button onClick={() => create.mutate()} disabled={!beneficiary.trim() || busy}>
-                {create.isPending ? "Starting checkout…" : `Pay & unlock — $${(priceCents / 100).toFixed(0)}`}
+                {create.isPending
+                  ? covered
+                    ? "Creating…"
+                    : "Starting checkout…"
+                  : covered
+                    ? "Create case — covered by your company"
+                    : `Pay & unlock — $${(priceCents / 100).toFixed(0)}`}
               </Button>
+
             </DialogFooter>
           </>
         )}

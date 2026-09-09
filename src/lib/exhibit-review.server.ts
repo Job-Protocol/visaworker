@@ -9,7 +9,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { extractPagesText, trimPdf } from "./pdf-trim.server";
+import type { extractPagesText as ExtractPagesText } from "./pdf-trim.server";
 
 type SB = SupabaseClient<Database>;
 
@@ -184,22 +184,42 @@ function coerceRecommendation(
   return { keep, drop, reasons, summary, confidence, relevance };
 }
 
-async function callReviewer(prompt: string): Promise<unknown | null> {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return null;
-  const client = new Anthropic({ apiKey: key });
+async function callReviewer(
+  projectId: string,
+  prompt: string,
+  /** When the PDF has no text layer, hand the file itself to the model. */
+  nativeBytes?: Uint8Array | null,
+): Promise<unknown | null> {
+  const { anthropicForProject, recordModelUsage } = await import("./ai-client.server");
+  let client: Anthropic;
+  let mode: "managed" | "byok";
+  try {
+    const c = await anthropicForProject(projectId);
+    client = c.anthropic;
+    mode = c.mode;
+  } catch {
+    return null;
+  }
+  const content: unknown[] = [];
+  if (nativeBytes && nativeBytes.byteLength) {
+    const { nativeFileBlocks } = await import("./document-read.server");
+    content.push(...nativeFileBlocks(nativeBytes, "application/pdf"));
+  }
+  content.push({ type: "text", text: prompt });
   const resp = await client.messages.create({
     model: MODEL,
     max_tokens: 4000,
     system:
       "You are an evidence-review assistant for U.S. immigration petitions. You inspect uploaded documents and decide which pages contain actual evidence versus boilerplate/noise. You output strict JSON only.",
-    messages: [{ role: "user", content: prompt }],
+    messages: [{ role: "user", content: content as any }],
   });
+  await recordModelUsage(projectId, (resp as any).usage, mode, "exhibit-review");
   const text = resp.content
     .map((b) => (b.type === "text" ? (b as { text: string }).text : ""))
     .join("\n");
   return tryParseJson(text);
 }
+
 
 /**
  * Autonomously review a freshly-ingested PDF exhibit and, when the AI is
@@ -236,8 +256,9 @@ export async function reviewAndApply(args: {
     return { status: "skipped", kept_pages: [], original_page_count: 0, recommendation: null };
   }
 
-  let extract: Awaited<ReturnType<typeof extractPagesText>>;
+  let extract: Awaited<ReturnType<typeof ExtractPagesText>>;
   try {
+    const { extractPagesText } = await import("./pdf-trim.server");
     extract = await extractPagesText(bytes);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -287,9 +308,16 @@ export async function reviewAndApply(args: {
   const ctx = await loadProjectContext(supabase, projectId);
   const prompt = buildPrompt(ctx, exhibitTitle, source, agentIntent, extract.pages);
 
+  // A scanned PDF has pages but no text; send the file itself so the reviewer
+  // is judging the actual document instead of a page of empty strings.
+  const { isLowYield } = await import("./document-read.server");
+  const flatText = extract.pages.map((p) => p.text ?? "").join("");
+  const nativeBytes = isLowYield(flatText, total) ? bytes : null;
+
   let raw: unknown | null = null;
   try {
-    raw = await callReviewer(prompt);
+    raw = await callReviewer(projectId, prompt, nativeBytes);
+
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await supabase
@@ -367,6 +395,7 @@ export async function reviewAndApply(args: {
 
   if (status !== "rejected" && kept.length > 0 && kept.length < total) {
     try {
+      const { trimPdf } = await import("./pdf-trim.server");
       const trimmed = await trimPdf(bytes, kept);
       const label = storagePath.split("/").pop()?.replace(/\.pdf$/i, "") ?? "exhibit";
       const derivativePath = `${projectId}/${label}.trimmed.pdf`;

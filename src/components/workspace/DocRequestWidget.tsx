@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Check, FileText, Loader2, Paperclip, Plus, Upload, X } from "lucide-react";
+import { IngestProgressPill } from "./IngestProgress";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -55,6 +56,7 @@ export function DocRequestWidget({
   const qc = useQueryClient();
   const [requestId, setRequestId] = useState<string | null>(null);
   const [busySlots, setBusySlots] = useState<Set<string>>(new Set());
+  const [busyFileName, setBusyFileName] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
   const [dragOverCard, setDragOverCard] = useState(false);
   const notifyBuffer = useRef<NotifyBlock[]>([]);
@@ -163,6 +165,7 @@ export function DocRequestWidget({
     }
     const busyKey = slotKey ?? "__extra__";
     setBusySlots((s) => new Set(s).add(busyKey));
+    setBusyFileName(file.name);
     inflightCount.current += 1;
     try {
       const { data: sess } = await supabase.auth.getSession();
@@ -182,7 +185,9 @@ export function DocRequestWidget({
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j?.error || `Upload failed (${res.status})`);
+      if (Array.isArray(j.warnings)) for (const w of j.warnings) toast.warning(String(w));
       const slot = items.find((i) => i.key === slotKey);
+
       notifyBuffer.current.push({
         slot_key: slotKey,
         slot_label: slot?.label ?? null,
@@ -261,6 +266,8 @@ export function DocRequestWidget({
           />
         </div>
       )}
+
+      <IngestProgressPill active={busySlots.size > 0} fileName={busyFileName} />
 
       <ul className="space-y-1.5">
         {items.map((it) => {

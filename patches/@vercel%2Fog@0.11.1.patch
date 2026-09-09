@@ -1,0 +1,20 @@
+--- a/dist/index.edge.js
++++ b/dist/index.edge.js
+@@ -20433,9 +20433,14 @@
+ // src/index.edge.ts
+ var initializedResvg = initWasm(resvg_wasm);
+ var initializeSatori = Wc(yoga_wasm);
+-var fallbackFont = fetch(
+-  new URL("./Geist-Regular.ttf", import.meta.url)
+-).then((res) => res.arrayBuffer());
++var fallbackFont = (async () => {
++  try {
++    const res = await fetch(new URL("./Geist-Regular.ttf", import.meta.url));
++    return await res.arrayBuffer();
++  } catch {
++    return new ArrayBuffer(0);
++  }
++})();
+ var ImageResponse = class extends Response {
+   constructor(element, options = {}) {
+     const result = new ReadableStream({

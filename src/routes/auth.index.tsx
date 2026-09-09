@@ -11,6 +11,9 @@ import { ShieldCheck } from "lucide-react";
 import { track } from "@/ee";
 import { evaluateSignupEmail } from "@/ee";
 import { acceptCookiesOnSignIn } from "@/ee";
+import { readInvite } from "@/lib/pending-invite";
+import { readClaim } from "@/lib/pending-claim";
+import { getStrategyCallClaim } from "@/lib/visa-matcher.functions";
 import statueOfLibertyAsset from "@/assets/statue-of-liberty.jpg.asset.json";
 const statueOfLiberty = statueOfLibertyAsset.url;
 
@@ -34,10 +37,51 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const screenEmail = useServerFn(evaluateSignupEmail);
+  const loadClaim = useServerFn(getStrategyCallClaim);
+  const [claim, setClaim] = useState<{ name: string; email: string; topRoute: string | null } | null>(null);
+  const [linkSent, setLinkSent] = useState(false);
+
+  // Someone who just finished a strategy call arrives with a claim token: we
+  // already know their name and email, so all they need is a one-time link.
+  useEffect(() => {
+    const token = readClaim();
+    if (!token) return;
+    loadClaim({ data: { token } })
+      .then((c) => {
+        if (!c) return;
+        setClaim({ name: c.name, email: c.email, topRoute: c.topRoute });
+        if (c.email) setEmail(c.email);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function sendMagicLink(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email) return;
+    setBusy(true);
+    track("signup_started", { method: "magic_link" });
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: `${window.location.origin}/projects` },
+    });
+    setBusy(false);
+    if (error) return toast.error(getAuthErrorMessage(error));
+    setLinkSent(true);
+    toast.success("Check your email for your sign-in link.");
+  }
+
+  // An invited employee lands here from their company's invite email; send them
+  // back to the invitation instead of the generic petitions list.
+  const afterAuth = () => {
+    const token = readInvite();
+    if (token) navigate({ to: "/join/$token", params: { token } });
+    else navigate({ to: "/projects" });
+  };
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: "/projects" });
+      if (data.user) afterAuth();
     });
   }, [navigate]);
 
@@ -50,7 +94,7 @@ function AuthPage() {
     if (error) return toast.error(error.message);
     acceptCookiesOnSignIn();
     toast.success("Signed in");
-    navigate({ to: "/projects" });
+    afterAuth();
   }
 
   async function signUp(e: React.FormEvent) {
@@ -90,7 +134,7 @@ function AuthPage() {
     setBusy(false);
     track("signup_completed", { method: "password" });
     toast.success("Welcome to visaworker.ai");
-    navigate({ to: "/projects" });
+    afterAuth();
   }
 
   async function resendConfirmation() {
@@ -127,6 +171,40 @@ function AuthPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Sign in to your workspace, or request access to begin a new petition.
           </p>
+
+          {claim && (
+            <div className="mt-5 border border-navy/20 bg-parchment p-5">
+              <p className="eyebrow text-crimson">From your strategy call</p>
+              {linkSent ? (
+                <p className="mt-2 text-sm text-navy">
+                  Sign-in link sent to <span className="font-semibold">{email}</span>. Open it on this
+                  device and your{claim.topRoute ? ` ${claim.topRoute}` : ""} case will be waiting,
+                  already filled in with what you told us.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-2 text-sm text-navy">
+                    {claim.name ? `${claim.name}, ` : ""}we&rsquo;ll set up your
+                    {claim.topRoute ? ` ${claim.topRoute}` : ""} case with everything from the call —
+                    no password to invent.
+                  </p>
+                  <form onSubmit={sendMagicLink} className="mt-4 space-y-3">
+                    <Field id="claim-email" label="Email" type="email" value={email} onChange={setEmail} />
+                    <Button
+                      type="submit"
+                      disabled={busy}
+                      className="h-11 w-full rounded-none bg-crimson text-paper tracking-wide hover:bg-crimson-deep"
+                    >
+                      {busy ? "Sending…" : "Email me a sign-in link →"}
+                    </Button>
+                  </form>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Prefer a password? Use the form below.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
 
           <div className="mt-5">
             <Tabs defaultValue="signin">
@@ -188,6 +266,20 @@ function AuthPage() {
                       By creating an account you agree to our terms. We&rsquo;ll email you a confirmation link.
                     </p>
                   </form>
+
+                  <div className="mt-5 border border-navy/15 bg-parchment p-4">
+                    <p className="eyebrow text-crimson">Not sure yet?</p>
+                    <p className="mt-1 text-sm leading-snug text-navy">
+                      Talk through your situation first. We&rsquo;ll map your options and only recommend next steps if it makes sense.
+                    </p>
+                    <Link
+                      to="/strategy-call"
+                      onClick={() => track("auth_strategy_call_clicked", { tab: "signup" })}
+                      className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-navy underline underline-offset-4 hover:text-crimson"
+                    >
+                      Book a free strategy call →
+                    </Link>
+                  </div>
                 </TabsContent>
               </div>
             </Tabs>
